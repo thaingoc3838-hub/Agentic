@@ -1,0 +1,5 @@
+﻿Category,Sample Size (N),pause_short_ms_mean_mean,pause_short_ms_mean_std,pause_short_ms_mean_str,pause_long_ms_mean_str,speech_ratio_mean,speech_ratio_std,speech_ratio_str,pitch_hz_mean_mean,pitch_hz_mean_std,pitch_hz_mean_str,pitch_hz_std_mean,pitch_hz_std_std,pitch_hz_std_str,energy_db_mean_mean,energy_db_mean_std,energy_db_mean_str,style_score_mean,style_score_std,style_score_str,pause_long_ms_mean_mean,pause_long_ms_mean_std
+Baseline TTS,4,428.5,97.05,428.5 ± 97.1,N/A,0.74,0.07,0.7 ± 0.1,128.72,56.29,128.7 ± 56.3,25.62,5.24,25.6 ± 5.2,-23.8,1.73,-23.8 ± 1.7,0.26,0.09,0.3 ± 0.1,,
+Proposed Agentic,17,327.65,71.17,327.6 ± 71.2,1372.7 ± 409.4,0.66,0.05,0.7 ± 0.0,126.54,61.46,126.5 ± 61.5,30.44,13.41,30.4 ± 13.4,-27.55,4.15,-27.6 ± 4.2,0.33,0.09,0.3 ± 0.1,1372.69,409.44
+Reference Artist,14,350.71,45.28,350.7 ± 45.3,2460.0 ± 709.7,0.91,0.02,0.9 ± 0.0,244.94,29.65,244.9 ± 29.6,82.84,6.76,82.8 ± 6.8,-20.47,0.74,-20.5 ± 0.7,0.62,0.14,0.6 ± 0.1,2460.0,709.67
+Target (Gold Standard),-,,,360.0,2235.0,,,0.907,,,N/A,,,83.5,,,-20.4,,,1.000,,

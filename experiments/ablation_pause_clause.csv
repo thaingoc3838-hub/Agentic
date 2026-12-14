@@ -1,0 +1,7 @@
+﻿File,Clause Pause (ms),Configuration,Pause Short (ms),Pause Long (ms),Pitch Std (Hz),Style Score
+exp_pc0.wav,0,Không ngắt câu (Clause=0ms),397.0,,26.2,0.321
+exp_pc80.wav,80,Ngắt nhẹ giữa vế (Clause=80ms),414.0,,29.1,0.277
+exp_pc200.wav,200,Ngắt rõ giữa vế (Clause=200ms),326.0,,28.8,0.334
+exp_couplet.wav,150,Luật ngắt nhịp câu đôi (Couplet=150ms),334.0,1014.0,27.1,0.346
+exp_pl350_pc80_pcp1000.wav,80,"Tối ưu Line 350ms, Couplet 1000ms",306.0,1026.0,25.7,0.286
+exp_pl400_pc80_pcp1500.wav,80,"Tối ưu Line 400ms, Couplet 1500ms",370.0,1525.0,28.1,0.453
