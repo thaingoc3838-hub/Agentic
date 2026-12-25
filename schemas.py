@@ -3,6 +3,7 @@ from datetime import datetime
 from enum import Enum
 from pathlib import Path
 from typing import Optional
+from uuid import uuid4
 
 from pydantic import BaseModel, Field
 
@@ -62,6 +63,10 @@ class PerformancePlan(BaseModel):
 # ---------- Job: dữ liệu chạy xuyên suốt pipeline ----------
 class Job(BaseModel):
     job_id: str
+    run_id: str = Field(default_factory=lambda: uuid4().hex)
+    interactive: bool = False
+    upload_drive: bool = True
+    replay_of: Optional[str] = None
     created_at: datetime = Field(default_factory=datetime.now)
     status: Status = Status.NEW
 
@@ -90,6 +95,17 @@ class Job(BaseModel):
     pitch_shift: float = 0.0                         # dịch cao độ (semitones, vd: -1.0st, +0.5st)
     plan_params: dict = Field(default_factory=dict)  # tham số ngắt nghỉ (pause_line_ms, pause_stanza_ms)
 
+    # Chỉ tiêu theo vị trí trong văn bản, tách khỏi điểm phong cách toàn bài.
+    pause_targets: dict[str, float] = Field(default_factory=dict)
+    pause_offsets_ms: list[float] = Field(default_factory=list)
+    best_style_round: Optional[int] = None
+    pause_events: list[dict] = Field(default_factory=list)
+    rhythm_detail: dict[str, dict] = Field(default_factory=dict)
+    round_history: list[dict] = Field(default_factory=list)
+    best_round: Optional[int] = None
+    stop_reason: Optional[str] = None
+    converged: bool = False
+
     # A5: audio
     audio_path: Optional[str] = None
 
@@ -109,7 +125,9 @@ class Job(BaseModel):
         """Ghi state ra file JSON để chạy lại từ bước lỗi."""
         path = Path(folder) / f"{self.job_id}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(self.model_dump_json(indent=2), encoding="utf-8")
+        temp = path.with_suffix(f".{uuid4().hex}.tmp")
+        temp.write_text(self.model_dump_json(indent=2), encoding="utf-8")
+        temp.replace(path)
         return path
 
     @classmethod

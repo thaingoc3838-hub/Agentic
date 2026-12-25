@@ -3,15 +3,19 @@ Chạy ứng dụng:
     streamlit run app_streamlit.py
 """
 import glob
-import io
+import hashlib
+from html import escape
+from uuid import uuid4
 import os
 from pathlib import Path
-from datetime import datetime
 
 from dotenv import load_dotenv
 import tempfile
 
-os.environ["MPLCONFIGDIR"] = os.path.join(tempfile.gettempdir(), "matplotlib")
+# Cho phép vẽ biểu đồ khi môi trường ảo chỉ đọc hoặc máy chạy không có màn hình.
+os.environ.setdefault("MPLCONFIGDIR", os.path.join(tempfile.gettempdir(), "matplotlib"))
+os.environ.setdefault("MPLBACKEND", "Agg")
+os.environ.setdefault("NUMBA_CACHE_DIR", os.path.join(tempfile.gettempdir(), "nckh-numba"))
 
 import numpy as np
 import pandas as pd
@@ -21,8 +25,8 @@ import matplotlib.pyplot as plt
 
 load_dotenv()
 
-from schemas import Job, Status, PoemType
-from workflow import step_until_human_review, resume_pipeline_after_review, run_pipeline
+from schemas import Job, Status
+from workflow import step_until_human_review, resume_pipeline_after_review
 from agents import a4_planner
 
 # Thiết lập cấu hình trang
@@ -83,8 +87,8 @@ st.markdown("""
 
 # Từ điển tên chỉ số âm học thân thiện
 METRIC_NAMES = {
-    "pause_short_ms_mean": "Quãng nghỉ câu (Pause Line)",
-    "pause_long_ms_mean": "Quãng nghỉ khổ (Pause Stanza)",
+    "pause_short_ms_mean": "Quãng nghỉ ngắn (150–899 ms)",
+    "pause_long_ms_mean": "Quãng nghỉ dài (từ 900 ms)",
     "pitch_hz_std": "Biến thiên cao độ (Pitch Std)",
     "speech_ratio": "Tỉ lệ phát âm (Speech Ratio)",
     "energy_db_mean": "Mức năng lượng (Energy dB)"
@@ -94,8 +98,8 @@ METRIC_NAMES = {
 def create_radar_chart(eval_detail: dict, style_score: float):
     """Vẽ biểu đồ mạng nhện đa chiều so sánh chuẩn mẫu vs âm thanh sinh ra."""
     categories = [
-        "Quãng nghỉ câu",
-        "Quãng nghỉ khổ",
+        "Quãng nghỉ ngắn",
+        "Quãng nghỉ dài",
         "Biến thiên cao độ",
         "Tỉ lệ phát âm",
         "Mức năng lượng"
@@ -107,7 +111,7 @@ def create_radar_chart(eval_detail: dict, style_score: float):
         d = eval_detail.get(k, {})
         s = d.get("score")
         if s is None or not isinstance(s, (int, float)):
-            scores.append(0.5)
+            scores.append(None)
         else:
             scores.append(float(s))
 
@@ -191,20 +195,31 @@ def plot_waveform_and_pitch(audio_path: str):
 
 
 # ---------------- SIDEBAR ----------------
-st.sidebar.image("https://img.icons8.com/isometric/100/scroll.png", width=70)
+
 st.sidebar.title("Cấu hình Pipeline")
+
+def save_upload(folder, uploaded, suffix):
+    data = uploaded.getbuffer()
+    path = Path("outputs") / folder / (hashlib.sha256(data).hexdigest()[:24] + suffix)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not path.exists():
+        tmp = path.with_suffix(f".{uuid4().hex}.tmp")
+        tmp.write_bytes(data)
+        tmp.replace(path)
+    return str(path)
+
 
 speaker = st.sidebar.radio(
     "Chọn giọng ngâm thơ mẫu:",
     [
-        "A (Nữ - Truyền cảm)",
-        "B (Nam - Trầm ấm)",
+        "A (Giọng mẫu A)",
+        "B (Giọng mẫu B)",
         "🎙️ Giọng Tùy Chọn (Voice Cloning)"
     ],
     index=0
 )
 
-custom_ref_path = st.session_state.get("custom_ref_path")
+custom_ref_path = None
 if "Voice Cloning" in speaker:
     speaker_id = "CUSTOM"
     st.sidebar.markdown("##### 🎙️ Nạp giọng mẫu (5-15 giây)")
@@ -212,30 +227,19 @@ if "Voice Cloning" in speaker:
     if voice_mode == "Tải file lên":
         ref_file = st.sidebar.file_uploader("File âm thanh mẫu (.wav, .mp3):", type=["wav", "mp3", "m4a", "ogg"])
         if ref_file is not None:
-            voice_dir = Path("outputs/custom_voices")
-            voice_dir.mkdir(parents=True, exist_ok=True)
-            saved_voice = voice_dir / ref_file.name
-            with open(saved_voice, "wb") as f:
-                f.write(ref_file.getbuffer())
-            custom_ref_path = str(saved_voice)
-            st.session_state.custom_ref_path = custom_ref_path
+            custom_ref_path = save_upload("custom_voices", ref_file, Path(ref_file.name).suffix.lower())
             st.sidebar.audio(ref_file)
             st.sidebar.success("✅ Đã nạp file giọng thành công!")
     else:
         rec_voice = st.sidebar.audio_input("Nói 5-10 giây vào micro:")
         if rec_voice is not None:
-            voice_dir = Path("outputs/custom_voices")
-            voice_dir.mkdir(parents=True, exist_ok=True)
-            saved_voice = voice_dir / "recorded_voice.wav"
-            with open(saved_voice, "wb") as f:
-                f.write(rec_voice.getbuffer())
-            custom_ref_path = str(saved_voice)
-            st.session_state.custom_ref_path = custom_ref_path
+            custom_ref_path = save_upload("custom_voices", rec_voice, ".wav")
             st.sidebar.success("✅ Đã thu âm giọng của bạn thành công!")
 else:
     speaker_id = "A" if "A" in speaker else "B"
     custom_ref_path = None
-    st.session_state.custom_ref_path = None
+st.session_state.custom_ref_path = custom_ref_path
+upload_drive = st.sidebar.checkbox("Tải văn bản và bản thu lên Google Drive", value=False)
 
 st.sidebar.markdown("---")
 st.sidebar.subheader("Giám sát & Thực nghiệm")
@@ -243,7 +247,7 @@ project_name = os.getenv("LANGCHAIN_PROJECT", "NCKH-Agentic-Poetry")
 has_langsmith = bool(os.getenv("LANGCHAIN_API_KEY"))
 
 if has_langsmith:
-    st.sidebar.success(f"LangSmith Tracing: Đang BẬT\nProject: **{project_name}**")
+    st.sidebar.success(f"Đã cấu hình khóa LangSmith\nProject: **{project_name}**")
     st.sidebar.markdown("[👉 Mở LangSmith Dashboard](https://smith.langchain.com)")
 else:
     st.sidebar.warning("LangSmith Tracing: Chưa cấu hình API Key trong .env")
@@ -276,25 +280,21 @@ with tab1:
 
         image_to_process = None
         if uploaded_file is not None:
-            temp_dir = Path("outputs/web_uploads")
-            temp_dir.mkdir(parents=True, exist_ok=True)
-            saved_path = temp_dir / uploaded_file.name
-            with open(saved_path, "wb") as f:
-                f.write(uploaded_file.getbuffer())
-            image_to_process = str(saved_path)
-            st.image(uploaded_file, caption="Ảnh gốc tải lên", use_container_width=True)
+            image_to_process = save_upload("web_uploads", uploaded_file, Path(uploaded_file.name).suffix.lower())
+            st.image(uploaded_file, caption="Ảnh gốc tải lên", width="stretch")
         elif selected_sample != "-- Tải ảnh mới từ máy --":
             image_to_process = f"data/samples/{selected_sample}"
-            st.image(image_to_process, caption=f"Ảnh mẫu: {selected_sample}", use_container_width=True)
+            st.image(image_to_process, caption=f"Ảnh mẫu: {selected_sample}", width="stretch")
 
-        if image_to_process:
+        if image_to_process != st.session_state.image_path:
+            st.session_state.current_job = None
             st.session_state.image_path = image_to_process
 
         job: Job = st.session_state.current_job
         if job and job.preprocessed_path and Path(job.preprocessed_path).exists():
             st.markdown("---")
             st.markdown("#### 🔍 Ảnh sau Tiền xử lý (OpenCV M1)")
-            st.image(job.preprocessed_path, caption="Đã xoay thẳng, tăng tương phản CLAHE, cắt viền", use_container_width=True)
+            st.image(job.preprocessed_path, caption="Đã xoay thẳng, tăng tương phản CLAHE, cắt viền", width="stretch")
 
     with col_process:
         st.markdown('<h3 class="step-header">2. Điều phối Tiến trình Multi-Agent</h3>', unsafe_allow_html=True)
@@ -303,7 +303,7 @@ with tab1:
             st.info("👈 Hãy chọn một ảnh mẫu hoặc tải ảnh bài thơ từ máy ở cột bên trái để bắt đầu.")
         else:
             # NÚT BƯỚC 1: A1 + A2
-            btn_step1 = st.button("🚀 BƯỚC 1: Nhận diện ảnh & Kiểm luật thơ (A1 + A2)", type="primary", use_container_width=True)
+            btn_step1 = st.button("🚀 BƯỚC 1: Nhận diện ảnh & Kiểm luật thơ (A1 + A2)", type="primary", width="stretch")
 
             if btn_step1:
                 with st.spinner("Đang chạy Tác nhân A1 (Preprocess + OCR) và A2 (Kiểm luật thơ)..."):
@@ -318,6 +318,7 @@ with tab1:
 
             # NẾU ĐÃ CHẠY XONG BƯỚC 1 HOẶC ĐANG CHỜ DUYỆT (HUMAN-IN-THE-LOOP)
             if job is not None and job.status != Status.FAILED:
+                job = job.model_copy(deep=True)
                 st.markdown("---")
                 st.markdown("### ✍️ Human-in-the-Loop (Duyệt & Kiểm soát thơ)")
 
@@ -325,9 +326,9 @@ with tab1:
                 with col_meta1:
                     st.metric("Thể thơ phát hiện", job.poem_type.value)
                 with col_meta2:
-                    st.metric("Độ tin cậy OCR", f"{job.ocr_confidence * 100:.1f}%" if job.ocr_confidence else "N/A")
+                    st.metric("Độ tin cậy OCR", f"{job.ocr_confidence * 100:.1f}%" if job.ocr_confidence is not None else "N/A")
                 with col_meta3:
-                    st.metric("Cảnh báo nghi ngờ", f"{len(job.flags)} dòng")
+                    st.metric("Cảnh báo nghi ngờ", f"{len(job.flags)} cảnh báo")
 
                 if job.flags:
                     with st.expander("⚠️ Chi tiết các dòng nghi ngờ từ A2:", expanded=True):
@@ -351,28 +352,35 @@ with tab1:
 
                 st.markdown("#### 🎭 Sắc thái cảm xúc & Nhịp điệu (Tác nhân A4)")
                 with st.spinner("Đang nhận diện sắc thái cảm xúc..."):
-                    if not job.emotion and edited_poem:
+                    if edited_poem.strip() and (not job.emotion or edited_poem != job.verified_text):
                         emo_analysis = a4_planner.analyze_emotion(edited_poem)
+                        job.verified_text = edited_poem
                         job.emotion = emo_analysis.emotion
                         job.emotion_reasoning = emo_analysis.reasoning
                         job.speech_rate = emo_analysis.speech_rate
                         job.pitch_shift = emo_analysis.pitch_shift
 
-                st.markdown(f"Cảm xúc bài thơ nhận diện: <span class='badge-emotion'>{job.emotion}</span>", unsafe_allow_html=True)
+                st.markdown(f"Cảm xúc bài thơ nhận diện: <span class='badge-emotion'>{escape(job.emotion or '')}</span>", unsafe_allow_html=True)
                 if job.emotion_reasoning:
                     st.caption(f"Lý giải: {job.emotion_reasoning}")
 
                 col_ctl1, col_ctl2 = st.columns(2)
                 with col_ctl1:
-                    custom_rate = st.slider("Tốc độ ngâm thơ (Speed Rate):", 0.85, 1.15, float(job.speech_rate or 1.0), 0.01)
+                    custom_rate = st.slider("Tốc độ ngâm thơ (Speed Rate):", 0.85, 1.15, min(1.15, max(0.85, float(job.speech_rate or 1.0))), 0.01)
                 with col_ctl2:
-                    custom_pitch = st.slider("Cao độ giọng ngâm (Pitch Shift):", -2.0, 2.0, float(job.pitch_shift or 0.0), 0.1)
+                    custom_pitch = st.slider("Cao độ giọng ngâm (Pitch Shift):", -2.0, 2.0, min(2.0, max(-2.0, float(job.pitch_shift or 0.0))), 0.1)
 
                 st.markdown("---")
-                btn_step2 = st.button("🎵 BƯỚC 2: Xác nhận & Sinh âm thanh ngâm thơ (A4 $\\rightarrow$ A5 $\\rightarrow$ A6)", type="primary", use_container_width=True)
+                missing_voice = speaker_id == "CUSTOM" and not custom_ref_path
+                if missing_voice:
+                    st.warning("Chọn hoặc ghi âm giọng mẫu trước khi tổng hợp.")
+                btn_step2 = st.button("🎵 BƯỚC 2: Xác nhận & Sinh âm thanh ngâm thơ (A4 → A5 → A6)", type="primary", width="stretch", disabled=missing_voice or not edited_poem.strip())
 
                 if btn_step2:
                     with st.spinner("Đang tổng hợp giọng ngâm thơ và lặp tự phản biện nhịp điệu..."):
+                        job.speaker_id = speaker_id
+                        job.custom_ref_audio = custom_ref_path
+                        job.upload_drive = upload_drive
                         final_job = resume_pipeline_after_review(
                             job,
                             edited_text=edited_poem,
@@ -381,7 +389,6 @@ with tab1:
                             custom_ref_audio=st.session_state.get("custom_ref_path")
                         )
                         st.session_state.current_job = final_job
-                        st.success("Đã hoàn thành toàn bộ quy trình ngâm thơ!")
                         st.rerun()
 
             elif job is not None and job.status == Status.FAILED:
@@ -390,28 +397,55 @@ with tab1:
                     st.write(f"- {err}")
 
             # HIỂN THỊ KẾT QUẢ ÂM THANH KHI ĐÃ XONG
-            if job is not None and job.audio_path and Path(job.audio_path).exists():
+            if job is not None and job.status == Status.DONE and job.audio_path and Path(job.audio_path).exists():
                 st.markdown("---")
                 st.markdown("### 🎧 Kết quả Âm thanh Ngâm thơ Hoàn thiện")
                 st.audio(job.audio_path, format="audio/wav")
 
                 res_col1, res_col2 = st.columns(2)
                 with res_col1:
-                    st.metric("Điểm tương đồng phong cách (A6)", f"{job.style_score:.3f}" if job.style_score else "N/A")
+                    st.metric("Điểm tương đồng phong cách (A6)", f"{job.style_score:.3f}" if job.style_score is not None else "N/A")
                 with res_col2:
                     st.metric("Số vòng lặp tinh chỉnh nhịp (A4)", f"{job.retries} lần")
+
+                if job.round_history:
+                    reasons = {"converged": "Đạt dung sai ±30 ms tại mọi điểm nghỉ",
+                               "max_retries": "Hết lượt điều chỉnh", "no_pauses": "Không có điểm nghỉ",
+                               "missing_measurement": "Thiếu số đo", "at_bounds": "Đã chạm giới hạn điều chỉnh"}
+                    message = f"{reasons.get(job.stop_reason, job.stop_reason)} · Chọn vòng {job.best_round}/{len(job.round_history)}"
+                    (st.success if job.converged else st.warning)(message)
+                    st.caption("Mốc dòng và khổ lấy từ tập mẫu. Mốc cụm, nửa dòng và cặp câu là tham số thiết kế.")
+                    labels = {"pause_half_ms": "Nửa dòng", "pause_clause_ms": "Cụm", "pause_line_ms": "Dòng",
+                              "pause_couplet_ms": "Cặp lục bát", "pause_stanza_ms": "Khổ"}
+                    rows = [{"Vòng": r["round"], "Loại nghỉ": labels.get(k, k), "Số lần": d["count"],
+                             "Mục tiêu (ms)": d["target"], "Đo (ms)": d["value"], "Lệch (ms)": d["delta"],
+                             "Lệch lớn nhất (ms)": d["max_abs_error"], "Điểm A6": r["style_score"]}
+                            for r in job.round_history for k, d in r["rhythm_detail"].items()]
+                    if rows:
+                        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+                    if job.best_style_round and job.best_style_round != job.best_round:
+                        st.info(f"Bản chọn ưu tiên nhịp. Vòng {job.best_style_round} có điểm phong cách cao hơn. Bạn có thể nghe và tải cả hai bản.")
+                    with st.expander("Nghe lại từng vòng"):
+                        for r in job.round_history:
+                            if Path(r["audio_path"]).is_file():
+                                st.caption(f"Vòng {r['round']} · Điểm phong cách {r['style_score']:.3f}")
+                                st.audio(r["audio_path"])
+                                st.download_button(f"Tải bản vòng {r['round']}", Path(r["audio_path"]).read_bytes(),
+                                                   file_name=f"{job.job_id}_v{r['round']}.wav", mime="audio/wav",
+                                                   key=f"audio_{job.run_id}_{r['round']}")
 
                 # 1. BIỂU ĐỒ RADAR CHART ĐA CHIỀU (A6)
                 if job.eval_detail:
                     st.markdown("#### 🕸️ Biểu đồ Radar đa chiều (Độ hội tụ phong cách ngâm thơ):")
                     fig_radar = create_radar_chart(job.eval_detail, job.style_score or 0.0)
-                    st.plotly_chart(fig_radar, use_container_width=True)
+                    st.plotly_chart(fig_radar, width="stretch")
 
                 # 2. DẠNG SÓNG ÂM THANH & ĐƯỜNG CAO ĐỘ F0
                 with st.expander("📈 Phân tích Tín hiệu Âm thanh (Waveform & Đường cao độ F0)", expanded=False):
                     with st.spinner("Đang phân tích phổ sóng âm và ngữ điệu..."):
                         fig_audio = plot_waveform_and_pitch(job.audio_path)
                         st.pyplot(fig_audio)
+                        plt.close(fig_audio)
 
                 # 3. BẢNG THỐNG KÊ CHI TIẾT
                 if job.eval_detail:
@@ -426,7 +460,7 @@ with tab1:
                                 "Điểm thành phần (0-1)": f"{v.get('score'):.3f}" if isinstance(v.get('score'), (int, float)) else "N/A",
                             })
                         df_eval = pd.DataFrame(rows)
-                        st.dataframe(df_eval, use_container_width=True, hide_index=True)
+                        st.dataframe(df_eval, width="stretch", hide_index=True)
 
                 # 4. NÚT XUẤT BÁO CÁO THỰC NGHIỆM
                 st.markdown("---")
@@ -438,7 +472,7 @@ with tab1:
                             data=f_audio,
                             file_name=Path(job.audio_path).name,
                             mime="audio/wav",
-                            use_container_width=True
+                            width="stretch"
                         )
                 with col_exp2:
                     # Xuất báo cáo CSV
@@ -449,7 +483,7 @@ with tab1:
                             data=csv_data,
                             file_name=f"metrics_{job.job_id}.csv",
                             mime="text/csv",
-                            use_container_width=True
+                            width="stretch"
                         )
                 with col_exp3:
                     # Xuất phiếu báo cáo Markdown hoàn chỉnh
@@ -459,10 +493,11 @@ with tab1:
 - **Ảnh đầu vào:** `{job.image_path}`
 - **Người ngâm mẫu:** `Speaker {job.speaker_id}`
 - **Thể thơ phát hiện:** `{job.poem_type.value}`
-- **Độ tin cậy OCR:** `{job.ocr_confidence * 100 if job.ocr_confidence else 0:.1f}%`
+- **Độ tin cậy OCR:** `{job.ocr_confidence * 100 if job.ocr_confidence is not None else 0:.1f}%`
 - **Sắc thái cảm xúc:** `{job.emotion}` ({job.emotion_reasoning})
 - **Tham số nhịp điệu:** Tốc độ: `{job.speech_rate}x` | Cao độ: `{job.pitch_shift:+0.1f}st`
 - **Số vòng lặp tự phản biện (A4):** `{job.retries}` vòng
+- **Lý do dừng:** {job.stop_reason} · **Vòng chọn:** {job.best_round} · **Đạt nhịp:** {job.converged}
 - **Điểm tương đồng phong cách (A6):** **`{job.style_score}`** / 1.0
 
 ## VĂN BẢN BÀI THƠ HOÀN THIỆN:
@@ -475,49 +510,40 @@ with tab1:
                         data=md_report.encode('utf-8'),
                         file_name=f"report_{job.job_id}.md",
                         mime="text/markdown",
-                        use_container_width=True
+                        width="stretch"
                     )
 
 
 # ---------------- TAB 2: THÍ NGHIỆM ĐỐI CHỨNG (ABLATION STUDY) ----------------
 with tab2:
-    st.markdown('<h3 class="step-header">🔬 Nghiên cứu Đối chứng: Baseline (TTS tĩnh) vs Agentic Proposed</h3>', unsafe_allow_html=True)
-    st.markdown("""
-    Phần này mô phỏng kết quả **Nghiên cứu đối chứng (Ablation Study)** phục vụ bài báo khoa học:
-    So sánh chất lượng khi ngâm thơ bằng mô hình TTS mặc định (không có vòng lặp Agentic điều phối) đối chứng với hệ thống đề xuất (có vòng lặp phản hồi A4 $\\leftrightarrow$ A6).
-    """)
-
-    col_ab1, col_ab2 = st.columns(2)
-    with col_ab1:
-        st.markdown('<div class="ablation-card" style="border-left-color: #EF4444; background: #FEF2F2;">'
-                    '<h4 style="color: #B91C1C;">🔴 1. Baseline Model (TTS Tĩnh - Không có Agent)</h4>'
-                    '<p>• Sử dụng tham số ngắt nghỉ cố định theo mặc định.<br>'
-                    '• Không nhận diện cảm xúc bài thơ.<br>'
-                    '• Không có cơ chế tự phản biện âm học.</p>'
-                    '</div>', unsafe_allow_html=True)
-        st.metric("Điểm phong cách Baseline", "0.587", delta="-0.265 (Kém hơn)", delta_color="inverse")
-        st.caption("Sai lệch quãng nghỉ trung bình: **~185ms** (vượt xa ngưỡng dung sai)")
-
-    with col_ab2:
-        st.markdown('<div class="ablation-card">'
-                    '<h4 style="color: #15803D;">🟢 2. Proposed Agentic System (Hệ thống đề xuất)</h4>'
-                    '<p>• Nhận diện cảm xúc qua LLM để chỉnh speed & pitch.<br>'
-                    '• Vòng lặp phản xạ LangGraph tự tinh chỉnh tham số ngắt nghỉ.<br>'
-                    '• Đạt dung sai âm học nghệ nhân sau 1-3 vòng lặp.</p>'
-                    '</div>', unsafe_allow_html=True)
-        st.metric("Điểm phong cách Proposed", "0.852", delta="+45.1% so với Baseline")
-        st.caption("Sai lệch quãng nghỉ trung bình: **< 30ms** (đã hội tụ chuẩn nghệ nhân)")
-
-    st.markdown("---")
-    st.markdown("#### 📈 Bảng so sánh các chỉ số thực nghiệm đối chứng:")
-    df_ablation = pd.DataFrame([
-        {"Chỉ số đánh giá": "Điểm phong cách A6 (Style Score)", "Baseline (TTS thô)": "0.587", "Proposed Agentic": "0.852", "Mức cải thiện": "+45.1%"},
-        {"Chỉ số đánh giá": "Sai lệch quãng nghỉ giữa dòng", "Baseline (TTS thô)": "142.0 ms", "Proposed Agentic": "18.5 ms", "Mức cải thiện": "Giảm 87.0%"},
-        {"Chỉ số đánh giá": "Sai lệch quãng nghỉ giữa khổ", "Baseline (TTS thô)": "320.0 ms", "Proposed Agentic": "24.0 ms", "Mức cải thiện": "Giảm 92.5%"},
-        {"Chỉ số đánh giá": "Độ chính xác nhịp lục bát", "Baseline (TTS thô)": "Không đồng đều", "Proposed Agentic": "Nhịp 3-3, 4-4 chuẩn", "Mức cải thiện": "Hội tụ"},
-        {"Chỉ số đánh giá": "Sắc thái biểu cảm", "Baseline (TTS thô)": "Đơn điệu (Monotone)", "Proposed Agentic": "Tự động theo cảm xúc thơ", "Mức cải thiện": "Đa dạng hóa"}
-    ])
-    st.dataframe(df_ablation, use_container_width=True, hide_index=True)
+    st.subheader("Đối chiếu điểm phong cách từ dữ liệu thực nghiệm")
+    source = Path("experiments/quantitative_audio_analysis.csv")
+    if source.is_file():
+        data = pd.read_csv(source, encoding="utf-8-sig")
+        group_stats = data.groupby("category")["style_score"].agg(["count", "mean", "std"])
+        st.dataframe(group_stats.rename(columns={"count": "Số bản", "mean": "Trung bình", "std": "Độ lệch chuẩn"}).round(3),
+                     width="stretch")
+        st.caption("Nguồn: experiments/quantitative_audio_analysis.csv. Dữ liệu lịch sử chưa ghép cặp theo bài và giọng. Không suy ra hiệu quả riêng của vòng lặp từ trung bình nhóm.")
+    else:
+        st.info("Chưa có CSV thực nghiệm. Chạy benchmark_audio.py để tạo báo cáo.")
+    st.subheader("So sánh cùng bài, cùng giọng qua từng vòng")
+    history = []
+    for path in Path("outputs").glob("*.json"):
+        try:
+            current = Job.load(str(path))
+        except (ValueError, OSError):
+            continue
+        if len(current.round_history) < 2 or current.best_round is None:
+            continue
+        first = current.round_history[0]
+        history.append({"Phiên": current.job_id, "Giọng": current.speaker_id,
+                        "Điểm đầu": first["style_score"], "Điểm bản chọn": current.style_score,
+                        "Vòng chọn": current.best_round, "Đạt nhịp": current.converged,
+                        "Lý do dừng": current.stop_reason})
+    if history:
+        st.dataframe(pd.DataFrame(history), hide_index=True, width="stretch")
+    else:
+        st.info("Chưa có phiên được chấm từ hai vòng trở lên.")
 
 
 # ---------------- TAB 3: LỊCH SỬ THỰC NGHIỆM ----------------

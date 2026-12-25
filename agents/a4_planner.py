@@ -9,6 +9,7 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.prompts import ChatPromptTemplate
 
 from agents.a6_eval import reference_stats
+from agents.prosody import BOUNDS, DEFAULT_PAUSES
 from schemas import Job, Status
 
 load_dotenv()
@@ -41,7 +42,9 @@ def analyze_emotion(text: str) -> EmotionAnalysis:
     key = hashlib.sha256((text + MODEL).encode("utf-8")).hexdigest()[:24]
     cache_file = CACHE_DIR / f"emotion_{key}.json"
     if cache_file.exists():
-        return EmotionAnalysis.model_validate_json(cache_file.read_text(encoding="utf-8"))
+        cached = EmotionAnalysis.model_validate_json(cache_file.read_text(encoding="utf-8"))
+        if cached.reasoning != "Mặc định do dự phòng":
+            return cached
 
     try:
         llm = ChatGoogleGenerativeAI(
@@ -53,15 +56,17 @@ def analyze_emotion(text: str) -> EmotionAnalysis:
         prompt_tmpl = ChatPromptTemplate.from_template(EMOTION_PROMPT)
         chain = prompt_tmpl | structured_llm
         result: EmotionAnalysis = chain.invoke({"text": text})
-    except Exception as e:
+    except Exception:
         # Dự phòng khi lỗi mạng/quota: trả về phong cách trữ tình chuẩn
-        result = EmotionAnalysis(
+        return EmotionAnalysis(
             emotion="Trữ tình, êm đềm",
             reasoning="Mặc định do dự phòng",
             speech_rate=0.96,
             pitch_shift=-0.5
         )
 
+    result.speech_rate = min(1.15, max(0.85, result.speech_rate))
+    result.pitch_shift = min(2.0, max(-2.0, result.pitch_shift))
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     cache_file.write_text(result.model_dump_json(indent=2), encoding="utf-8")
     return result
@@ -70,10 +75,16 @@ def analyze_emotion(text: str) -> EmotionAnalysis:
 def initial_plan(job: Job) -> Job:
     """Khởi tạo tham số nhịp điệu + cảm xúc bài thơ."""
     st = reference_stats()
-    job.plan_params = {
+    if not (job.verified_text or "").strip():
+        raise ValueError("Cần văn bản đã duyệt để lập kế hoạch.")
+    job.pause_targets = {
+        **DEFAULT_PAUSES,
         "pause_line_ms": st["pause_short_ms_mean"]["target"],
         "pause_stanza_ms": st["pause_long_ms_mean"]["target"],
     }
+
+    job.plan_params = job.pause_targets.copy()
+    job.pause_offsets_ms = []
 
     # Phân tích cảm xúc nếu chưa có
     if not job.emotion and job.verified_text:
@@ -88,23 +99,64 @@ def initial_plan(job: Job) -> Job:
 
 
 def converged(job: Job) -> bool:
-    """Dừng khi các quãng nghỉ đo được đã nằm trong dung sai."""
-    for key in ("pause_short_ms_mean", "pause_long_ms_mean"):
-        d = job.eval_detail.get(key, {})
-        if d.get("delta") is not None and abs(d["delta"]) > TOL_MS:
-            return False
-    return True
+    """Mỗi ranh giới có số đo, mỗi nhóm đạt dung sai kể cả vị trí lệch nhất."""
+    kinds = {event["kind"] for event in job.pause_events}
+    return bool(kinds) and kinds == set(job.rhythm_detail) and all(
+        d.get("delta") is not None and abs(d["delta"]) <= TOL_MS
+        and (d.get("max_abs_error") or 0.0) <= TOL_MS
+        for d in job.rhythm_detail.values()
+    )
 
 
-BOUNDS = {"pause_line_ms": (150, 700), "pause_stanza_ms": (800, 3500)}
+def next_params(job: Job) -> dict:
+    params = job.plan_params.copy()
+    for key, detail in job.rhythm_detail.items():
+        delta = detail.get("delta")
+        if delta is None or abs(delta) <= TOL_MS:
+            continue
+        lo, hi = BOUNDS[key]
+        params[key] = round(min(max(params[key] - 0.8 * delta, lo), hi), 1)
+    return params
+
+
+def next_offsets(job: Job, params: dict) -> list[float]:
+    """Bù riêng phần im ở mép hai cụm, giữ nguyên giọng đã sinh."""
+    offsets = []
+    for event in job.pause_events:
+        key = event["kind"]
+        observed = event.get("measured_ms")
+        target = job.pause_targets.get(key)
+        if observed is None or target is None:
+            return job.pause_offsets_ms.copy()
+        current = event.get("command_ms", job.plan_params[key])
+        error = observed - target
+        if abs(error) > TOL_MS or abs(job.rhythm_detail[key]["delta"]) > TOL_MS:
+            lo, hi = BOUNDS[key]
+            current = min(max(current - 0.8 * error, lo), hi)
+        offsets.append(round(current - params[key], 2))
+    return offsets
+
+
+def stop_reason(job: Job, max_retries: int | None) -> str | None:
+    if not job.pause_events:
+        return "no_pauses"
+    if ({event["kind"] for event in job.pause_events} != set(job.rhythm_detail)
+            or any(d.get("delta") is None for d in job.rhythm_detail.values())):
+        return "missing_measurement"
+    if converged(job):
+        return "converged"
+    if max_retries is not None and job.retries >= max_retries:
+        return "max_retries"
+    params = next_params(job)
+    offsets = next_offsets(job, params)
+    previous = job.pause_offsets_ms or [0.0] * len(offsets)
+    if params == job.plan_params and offsets == previous:
+        return "at_bounds"
+    return None
 
 
 def revise(job: Job) -> Job:
-    p = job.plan_params
-    for key, pkey in (("pause_short_ms_mean", "pause_line_ms"),
-                      ("pause_long_ms_mean", "pause_stanza_ms")):
-        d = job.eval_detail.get(key, {})
-        if d.get("delta") is not None:
-            lo, hi = BOUNDS[pkey]
-            p[pkey] = min(max(p[pkey] - 0.8 * d["delta"], lo), hi)
+    params = next_params(job)
+    job.pause_offsets_ms = next_offsets(job, params)
+    job.plan_params = params
     return job

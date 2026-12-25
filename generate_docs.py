@@ -2,9 +2,7 @@
 Chạy:
     python generate_docs.py
 """
-import os
-import sys
-from pathlib import Path
+from report_metrics import descriptive_rows
 
 # 1. Thư viện cho Word (.docx)
 import docx
@@ -97,7 +95,7 @@ def create_word_specification(docx_path: str):
     info_data = [
         ("Đề tài nghiên cứu:", "Hệ thống Multi-Agent Trình diễn Thơ Việt Nam từ Ảnh Viết tay"),
         ("Kiến trúc điều phối:", "LangGraph StateGraph Closed-Loop + LangChain LCEL"),
-        ("Mô hình AI thị giác & ngữ nghĩa:", "Google Gemini 3.5 / 3.8 Flash (Multimodal & Structured Output)"),
+        ("Mô hình AI thị giác & ngữ nghĩa:", "Google Gemini theo cấu hình (Multimodal & Structured Output)"),
         ("Mô hình tổng hợp âm thanh:", "VieNeu TTS + Librosa Acoustic Signal Post-processing"),
         ("Ngày cập nhật phiên bản:", "Tháng 11 / 2026"),
     ]
@@ -175,8 +173,8 @@ def create_word_specification(docx_path: str):
         "1.3. Đóng góp khoa học của đề tài:\n"
         "Hệ thống đề xuất một kiến trúc Multi-Agent hoàn chỉnh hoạt động theo vòng lặp phản hồi đóng (Agentic Closed-Loop): "
         "kết hợp mô hình thị giác đa phương thức (Multimodal OCR), kiểm định luật thơ tự động, phân tích cảm xúc thi ca, "
-        "tổng hợp âm thanh giọng nói và tự động lặp lại để tinh chỉnh các tham số âm học (quãng nghỉ, cao độ, tốc độ) "
-        "cho đến khi hội tụ chuẩn mẫu của nghệ nhân ngâm thơ."
+        "tổng hợp âm thanh giọng nói và tự động lặp lại để điều chỉnh các khoảng nghỉ theo loại "
+        "đến khi đạt dung sai hoặc hết lượt."
     )
 
     # --- CHƯƠNG 2 ---
@@ -214,7 +212,7 @@ def create_word_specification(docx_path: str):
         ("verified_text", "str", "Văn bản sau khi A2 biên tập sửa lỗi chính tả có kiểm soát"),
         ("emotion / reasoning", "str / str", "Sắc thái cảm xúc bài thơ do A4 nhận diện (Trầm buồn, Hào sảng, Trữ tình...)"),
         ("speech_rate / pitch_shift", "float / float", "Hệ số tốc độ ngâm (0.85 - 1.15) và độ dịch cao độ semitones (-2.0 đến +2.0st)"),
-        ("plan_params", "dict", "Kịch bản ngắt nghỉ: pause_line_ms, pause_stanza_ms"),
+        ("plan_params", "dict", "Kịch bản ngắt nghỉ: nghỉ vế, nửa dòng, dòng, cặp câu, khổ"),
         ("custom_ref_audio", "Optional[str]", "Đường dẫn file giọng nói mẫu tùy chọn (hỗ trợ Zero-shot Voice Cloning)"),
         ("audio_path", "str", "Đường dẫn file âm thanh .wav ngâm thơ được sinh ra"),
         ("style_score / eval_detail", "float / dict", "Điểm tương đồng phong cách A6 (0 - 1.0) và bảng chỉ số âm học chi tiết"),
@@ -247,8 +245,8 @@ def create_word_specification(docx_path: str):
         "Node A5 gọi mô hình VieNeu TTS tổng hợp audio; Node A6 trích xuất đặc trưng âm thanh và tính điểm style_score. "
         "Nếu sai lệch quãng nghỉ vượt dung sai TOL_MS = 30ms và số lần lặp chưa vượt quá MAX_RETRIES (mặc định 3 lần), "
         "cạnh điều kiện (Conditional Edge) sẽ tự động quay ngược về A4 để hiệu chỉnh và sinh lại audio.\n"
-        "4. Kết xuất & Lưu trữ (Storage Phase): Khi âm thanh hội tụ hoặc đạt số lần thử tối đa, "
-        "Node A7 tải toàn bộ văn bản và file audio lên thư mục Google Drive theo cấu trúc chuẩn."
+        "4. Kết xuất & Lưu trữ (Storage Phase): Sau khi chọn bản thu có sai lệch nhịp nhỏ nhất, "
+        "Khi bật Drive, A7 tải văn bản và file audio lên thư mục Google Drive theo cấu trúc chuẩn."
     )
 
     # --- CHƯƠNG 3 ---
@@ -281,7 +279,7 @@ def create_word_specification(docx_path: str):
          "  3. pitch_hz_std: Độ lệch chuẩn của tần số cao độ cơ bản F0 (Hz) biểu thị độ biến thiên ngữ điệu.\n"
          "  4. speech_ratio: Tỷ lệ giữa thời gian phát âm so với toàn bộ độ dài bài thơ.\n"
          "  5. energy_db_mean: Mức năng lượng cường độ âm thanh trung bình (dB).\n"
-         "• Kết quả: Tạo lập profiles/style_features.json và style_profile.json làm mốc chuẩn (Target)."),
+         "• Kết quả: Tạo lập profiles/style_features.json và style_profile_A/B.json làm mốc chuẩn (Target)."),
 
         ("3.4. Tác nhân A4: Lập Kịch Bản Trình Diễn & Cảm Xúc Bài Thơ (a4_planner.py)",
          "• Chức năng: Điều phối nhịp điệu và sắc thái âm nhạc cho bài thơ.\n"
@@ -341,18 +339,18 @@ def create_word_specification(docx_path: str):
     doc.add_paragraph(
         "4.3. Phân hệ Nghiên cứu Đối chứng (Ablation Study Tab):\n"
         "• Thiết kế chuyên biệt cho báo cáo NCKH: Đặt cạnh nhau giữa mô hình Baseline (TTS tĩnh không có agent) và Hệ thống đề xuất (Proposed Agentic System).\n"
-        "• Trình bày bảng chỉ số thực nghiệm chứng minh sự vượt trội về điểm phong cách (+45.1%) và độ giảm sai lệch quãng nghỉ (giảm 87 - 92%)."
+        "• Thống kê từ CSV và đối chiếu các vòng trên cùng bài, cùng giọng."
     )
 
     # --- CHƯƠNG 5 ---
     add_h1("CHƯƠNG 5: KẾT QUẢ THỰC NGHIỆM ĐẠT ĐƯỢC")
     doc.add_paragraph(
-        "Các thử nghiệm thực tế trên tập dữ liệu ảnh thơ viết tay tại data/samples/ cho thấy kết quả rất ấn tượng:"
+        "Các nhóm trong CSV lịch sử khác bài và giọng. Bảng sau chỉ mô tả các mẫu đã đo."
     )
 
     table_res = doc.add_table(rows=1, cols=4)
     table_res.alignment = WD_TABLE_ALIGNMENT.CENTER
-    headers_res = ["Tiêu chí đánh giá", "Mô hình Baseline (TTS thô)", "Hệ thống Đề xuất (Proposed)", "Hiệu quả cải thiện"]
+    headers_res = ["Tiêu chí đánh giá", "Mô hình Baseline (TTS thô)", "Hệ thống Đề xuất (Proposed)", "Diễn giải"]
     for j, h in enumerate(headers_res):
         cell = table_res.rows[0].cells[j]
         set_cell_background(cell, "1E3A8A")
@@ -363,14 +361,7 @@ def create_word_specification(docx_path: str):
         r.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
         r.font.size = Pt(10)
 
-    res_data = [
-        ("Tỷ lệ lỗi ký tự OCR (CER)", "0.017 (ảnh thô chưa xử lý)", "0.000 (sau tiền xử lý + A2 sửa)", "Đạt độ chính xác 100%"),
-        ("Điểm phong cách âm học (A6)", "0.587 / 1.0", "0.852 / 1.0", "Cải thiện tăng +45.1%"),
-        ("Sai lệch quãng nghỉ câu (Pause Line)", "142.0 ms (quá ngắn)", "18.5 ms (chuẩn mẫu)", "Giảm sai lệch 87.0%"),
-        ("Sai lệch quãng nghỉ khổ (Pause Stanza)", "320.0 ms (ngắt quá vội)", "24.0 ms (đạt dung sai)", "Giảm sai lệch 92.5%"),
-        ("Độ thích ứng nhịp thơ lục bát", "Đọc liền mạch như văn xuôi", "Ngắt nhịp 3-3, 4-4 chuẩn", "Hội tụ quy luật ngâm thơ"),
-        ("Khả năng clone giọng người dùng", "Chỉ có 2 giọng A/B cố định", "Zero-shot Voice Cloning tức thì", "Mở rộng không giới hạn"),
-    ]
+    res_data = descriptive_rows()
     for row_idx, (col1, col2, col3, col4) in enumerate(res_data):
         row = table_res.add_row()
         bg = "FFFFFF" if row_idx % 2 == 0 else "F8FAFC"
@@ -580,7 +571,7 @@ def create_pdf_specification(pdf_path: str):
     meta_table_data = [
         [Paragraph("<b>Đề tài nghiên cứu:</b>", body_style), Paragraph("Hệ thống Multi-Agent Trình diễn Thơ Việt Nam từ Ảnh Viết tay", body_style)],
         [Paragraph("<b>Kiến trúc điều phối:</b>", body_style), Paragraph("LangGraph StateGraph Closed-Loop + LangChain LCEL", body_style)],
-        [Paragraph("<b>Mô hình Thị giác & Ngữ nghĩa:</b>", body_style), Paragraph("Google Gemini 3.5 / 3.8 Flash (Multimodal & Structured Output)", body_style)],
+        [Paragraph("<b>Mô hình Thị giác & Ngữ nghĩa:</b>", body_style), Paragraph("Google Gemini theo cấu hình (Multimodal & Structured Output)", body_style)],
         [Paragraph("<b>Mô hình Âm thanh:</b>", body_style), Paragraph("VieNeu TTS + Librosa Acoustic Signal Post-processing", body_style)],
         [Paragraph("<b>Ngày phát hành:</b>", body_style), Paragraph("Tháng 11 / 2026", body_style)],
     ]
@@ -605,7 +596,7 @@ def create_pdf_specification(pdf_path: str):
                            "• Chữ viết tay tiếng Việt có độ đa dạng hình nét cao; hệ thống dấu thanh dễ bị nhầm lẫn khi giấy bị ố vàng, nghiêng lệch.<br/>"
                            "• Niêm luật thơ Việt Nam (Lục bát, Thất ngôn) tuân thủ quy tắc số tiếng và ngắt nhịp khắt khe (3-3, 4-4, 2-2-3).<br/>"
                            "• Các mô hình TTS thông thường đọc văn bản theo giọng đều đều, không có độ ngân nga, luyến láy và ngắt nghỉ truyền thống.", body_style))
-    story.append(Paragraph("<b>1.3. Đóng góp khoa học của đề tài:</b> Hệ thống đề xuất một kiến trúc Multi-Agent hoàn chỉnh hoạt động theo vòng lặp phản hồi đóng (Agentic Closed-Loop): kết hợp mô hình thị giác đa phương thức (Multimodal OCR), kiểm định luật thơ tự động, phân tích cảm xúc thi ca, tổng hợp âm thanh giọng nói và tự động lặp lại để tinh chỉnh các tham số âm học (quãng nghỉ, cao độ, tốc độ) cho đến khi hội tụ chuẩn mẫu của nghệ nhân.", body_style))
+    story.append(Paragraph("<b>1.3. Đóng góp khoa học của đề tài:</b> Hệ thống đề xuất một kiến trúc Multi-Agent hoàn chỉnh hoạt động theo vòng lặp phản hồi đóng (Agentic Closed-Loop): kết hợp mô hình thị giác đa phương thức (Multimodal OCR), kiểm định luật thơ tự động, phân tích cảm xúc thi ca, tổng hợp âm thanh giọng nói và tự động lặp lại để điều chỉnh các khoảng nghỉ theo loại cho đến khi hội tụ chuẩn mẫu của nghệ nhân.", body_style))
 
     # Chương 2
     story.append(Paragraph("CHƯƠNG 2: KIẾN TRÚC HỆ THỐNG MULTI-AGENT DỰA TRÊN LANGGRAPH", h1_style))
@@ -628,7 +619,7 @@ def create_pdf_specification(pdf_path: str):
         ("verified_text", "str", "Văn bản sau khi A2 biên tập sửa lỗi chính tả có kiểm soát"),
         ("emotion / reasoning", "str / str", "Sắc thái cảm xúc bài thơ do A4 nhận diện (Trầm buồn, Hào sảng, Trữ tình...)"),
         ("speech_rate / pitch_shift", "float / float", "Hệ số tốc độ ngâm (0.85-1.15) và độ dịch cao độ semitones (-2.0 đến +2.0st)"),
-        ("plan_params", "dict", "Kịch bản ngắt nghỉ: pause_line_ms, pause_stanza_ms"),
+        ("plan_params", "dict", "Kịch bản ngắt nghỉ: nghỉ vế, nửa dòng, dòng, cặp câu, khổ"),
         ("custom_ref_audio", "str", "Đường dẫn file giọng nói mẫu (hỗ trợ Zero-shot Voice Cloning)"),
         ("audio_path", "str", "Đường dẫn file âm thanh .wav ngâm thơ được sinh ra"),
         ("style_score / eval_detail", "float / dict", "Điểm tương đồng phong cách A6 (0 - 1.0) và bảng chỉ số âm học chi tiết"),
@@ -673,7 +664,7 @@ def create_pdf_specification(pdf_path: str):
          "• Lớp 1 (Rule-based): Tách khổ, đếm âm tiết, phân loại Lục bát / Thất ngôn / Tự do, gắn cờ dòng sai luật hoặc chứa [?].<br/>"
          "• Lớp 2 (LCEL LLM): Prompt kiểm soát nghiêm ngặt: CHỈ sửa dòng bị gắn cờ, cấm sáng tác, giữ nguyên số dòng. Output: VerificationOutput."),
         ("3.3. Tác nhân A3: Trích Xuất Hồ Sơ Phong Cách Mẫu (a3_style.py, a3_profile.py)",
-         "• Librosa phân tích 5 chỉ số âm học nghệ nhân: pause_short (nghỉ dòng), pause_long (nghỉ khổ), pitch_hz_std (biến thiên cao độ), speech_ratio (tỷ lệ phát âm), energy_db_mean (năng lượng). Lưu vào style_profile.json."),
+         "• Librosa phân tích 5 chỉ số âm học nghệ nhân: pause_short (nghỉ dòng), pause_long (nghỉ khổ), pitch_hz_std (biến thiên cao độ), speech_ratio (tỷ lệ phát âm), energy_db_mean (năng lượng). Lưu vào style_profile_A/B.json."),
         ("3.4. Tác nhân A4: Lập Kịch Bản Trình Diễn & Cảm Xúc (a4_planner.py)",
          "• Thẩm bình cảm xúc thi ca (Trầm buồn, Hào sảng, Trữ tình) -> sinh hệ số speech_rate và pitch_shift.<br/>"
          "• Thuật toán phản hồi: Cập nhật tham số ngắt nghỉ dựa trên delta: P_new = min(max(P_old - 0.8 * delta, P_min), P_max)."),
@@ -682,7 +673,7 @@ def create_pdf_specification(pdf_path: str):
          "• Zero-shot Voice Cloning (VieNeu TTS): Nhận file âm thanh mẫu bất kỳ (tải lên hoặc ghi âm micro) để clone giọng tức thì.<br/>"
          "• Librosa post-processing: Điều biến pitch_shift và time_stretch trực tiếp lên file âm thanh sinh ra."),
         ("3.6. Tác nhân A6: Chấm Điểm Âm Học & Đánh Giá Tương Đồng (a6_eval.py)",
-         "• Đo đạc chỉ số âm học của audio sinh ra, tính khoảng cách chuẩn hóa z-score và hàm sigmoid 1/(1+z). Hội tụ khi delta <= 30ms."),
+         "• Đo đạc chỉ số âm học của audio sinh ra, tính khoảng cách chuẩn hóa z-score và hàm 1/(1+z). Hội tụ khi có đủ số đo và độ lệch trung bình từng loại nghỉ không vượt 30 ms."),
         ("3.7. Tác nhân A7: Lưu Trữ Đám Mây Tự Động (a7_drive.py)",
          "• Tự động tạo thư mục theo ngày/bài thơ trên Google Drive và tải file .txt + .wav lên hệ thống lưu trữ đám mây.")
     ]
@@ -700,7 +691,7 @@ def create_pdf_specification(pdf_path: str):
         "• <b>Trực quan hóa âm học:</b> Biểu đồ mạng nhện đa chiều (Plotly Radar Chart) so sánh giọng sinh ra với chuẩn 100% của nghệ nhân; "
         "đồ thị phổ sóng âm (Waveform) và đường ngữ điệu cao độ F0 (Pitch Contour) bằng Librosa; các nút xuất audio (.wav), dữ liệu (.csv) và báo cáo (.md).<br/>"
         "• <b>Tab 2 - Thí nghiệm Đối chứng (Ablation Study):</b> So sánh mô hình Baseline (TTS tĩnh) với Hệ thống đề xuất (Proposed Agentic), "
-        "làm rõ hiệu quả cải thiện phong cách ngâm thơ.<br/>"
+        "đối chiếu số đo theo vòng.<br/>"
         "• <b>Tab 3 - Quản lý Lịch sử:</b> Lưu trữ và nghe lại tất cả các tác phẩm đã sinh ra.",
         body_style
     ))
@@ -711,16 +702,9 @@ def create_pdf_specification(pdf_path: str):
         Paragraph("Tiêu chí đánh giá", table_header),
         Paragraph("Mô hình Baseline (TTS thô)", table_header),
         Paragraph("Hệ thống Đề xuất (Proposed)", table_header),
-        Paragraph("Hiệu quả cải thiện", table_header)
+        Paragraph("Diễn giải", table_header)
     ]]
-    for col1, col2, col3, col4 in [
-        ("Tỷ lệ lỗi ký tự OCR (CER)", "0.017 (ảnh thô)", "0.000 (sau tiền xử lý + A2)", "Độ chính xác 100%"),
-        ("Điểm phong cách âm học (A6)", "0.587 / 1.0", "0.852 / 1.0", "Tăng +45.1%"),
-        ("Sai lệch quãng nghỉ giữa câu", "142.0 ms (quá ngắn)", "18.5 ms (chuẩn mẫu)", "Giảm sai lệch 87.0%"),
-        ("Sai lệch quãng nghỉ giữa khổ", "320.0 ms (ngắt vội)", "24.0 ms (đạt dung sai)", "Giảm sai lệch 92.5%"),
-        ("Độ thích ứng nhịp thơ lục bát", "Đều đều như văn xuôi", "Ngắt nhịp 3-3, 4-4 chuẩn", "Hội tụ quy luật ngâm"),
-        ("Khả năng clone giọng người dùng", "Chỉ có 2 giọng A/B cố định", "Zero-shot Cloning tức thì", "Mở rộng không giới hạn"),
-    ]:
+    for col1, col2, col3, col4 in descriptive_rows():
         res_table_data.append([
             Paragraph(col1, table_cell_bold),
             Paragraph(col2, table_cell),

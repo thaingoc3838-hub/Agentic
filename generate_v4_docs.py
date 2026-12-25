@@ -4,11 +4,11 @@ Xuất đồng thời ra:
 - File Word (.docx) chuẩn format luận văn / kỷ yếu khoa học
 - File PDF (.pdf) chuẩn xuất bản kèm đánh số trang tự động NumberedCanvas
 - Tự động nhúng 4 đồ thị âm học 300 DPI và các bảng số liệu thực nghiệm định lượng
-Lưu đa vị trí: thư mục dự án, thư mục Downloads của người dùng và thư mục Artifacts.
+Mặc định lưu tại thư mục dự án. Dùng --copy-to để lưu thêm bản sao.
 """
 
-import os
-import sys
+from report_metrics import metric_table
+import argparse
 import shutil
 from pathlib import Path
 
@@ -115,7 +115,7 @@ def create_word_specification(docx_path: str):
     info_data = [
         ("Tên đề tài:", "Hệ thống Multi-Agent Tự động Phân tích và Trình diễn Thơ Việt Nam"),
         ("Kiến trúc điều phối lõi:", "LangGraph StateGraph Closed-Loop + LangChain LCEL + LangSmith Tracing"),
-        ("Mô hình AI thị giác & ngữ nghĩa:", "Google Gemini 3.5 Flash Lite (Multimodal & Structured Output Pydantic)"),
+        ("Mô hình AI thị giác & ngữ nghĩa:", "Google Gemini theo cấu hình (Multimodal & Structured Output Pydantic)"),
         ("Mô hình tổng hợp âm thanh:", "VieNeu TTS + Librosa Acoustic Signal Post-processing (Pitch/Time Stretch)"),
         ("Công nghệ giọng ngâm:", "Tích hợp Zero-shot Voice Cloning (Nhân bản giọng từ file âm thanh hoặc micro)"),
         ("Thời gian nghiệm thu / Báo cáo:", "Tháng 11 / 2026"),
@@ -196,9 +196,9 @@ def create_word_specification(docx_path: str):
         "1. Kiến trúc Đa tác nhân Phản tư (Agentic Reflection Loop): Sử dụng LangGraph xây dựng đồ thị trạng thái có khả năng "
         "tự động đánh giá chất lượng âm thanh sinh ra (A6) và phản hồi ngược lại Tác nhân lập nhịp điệu (A4) để tinh chỉnh thích nghi.\n"
         "2. Chuỗi Kiểm định Thi pháp Đa phương thức (Multimodal LCEL Verifier): Kết hợp thị giác máy tính OpenCV và mô hình "
-        "Gemini 3.5 Flash Lite với chuỗi LCEL kiểm định luật bằng trắc, đưa tỷ lệ lỗi ký tự (CER) từ 0.017 xuống 0.000 tuyệt đối.\n"
-        "3. Lập Kế hoạch Nhịp điệu Phân tầng & Cảm xúc (Multi-tier Prosody & Emotion Planner): Thiết lập cấu trúc ngắt nhịp 3 cấp "
-        "(ngắt vế 80ms -> ngắt dòng 400ms -> ngắt khổ 2000ms) kết hợp phân tích cảm xúc ngữ nghĩa để điều chỉnh cao độ bán âm (Pitch Shift) và tốc độ (Speech Rate).\n"
+        "Gemini theo cấu hình với chuỗi LCEL đếm số tiếng và kiểm tra dòng OCR có dấu nghi vấn.\n"
+        "3. Lập Kế hoạch Nhịp điệu Phân tầng & Cảm xúc (Multi-tier Prosody & Emotion Planner): Lập kế hoạch cho năm loại nghỉ "
+        "(vế, nửa dòng, dòng, cặp lục bát và khổ) kết hợp phân tích cảm xúc ngữ nghĩa để điều chỉnh cao độ bán âm (Pitch Shift) và tốc độ (Speech Rate).\n"
         "4. Nhân bản Giọng ngâm Tức thì (Zero-shot Voice Cloning): Mở rộng từ 2 giọng cố định sang khả năng nhân bản giọng ngâm từ tệp âm thanh bất kỳ hoặc ghi âm micro trực tiếp của người dùng."
     )
 
@@ -223,10 +223,10 @@ def create_word_specification(docx_path: str):
         r.font.size = Pt(10)
 
     arch_rows = [
-        ("A1: Vision & OCR", "OpenCV Deskew/CLAHE + Gemini 3.5 Flash Lite", "Tiếp nhận ảnh chụp, khử nghiêng, cân bằng sáng cục bộ, OCR trích xuất chữ có cấu trúc Pydantic."),
-        ("A2: Verifier", "LangChain LCEL + Pydantic + Thi pháp học", "Xác thực niêm luật bằng trắc, vần điệu, phân loại thể thơ, tự động sửa lỗi chính tả do OCR gây ra."),
+        ("A1: Vision & OCR", "OpenCV Deskew/CLAHE + Gemini theo cấu hình", "Tiếp nhận ảnh chụp, khử nghiêng, cân bằng sáng cục bộ, OCR trích xuất chữ có cấu trúc Pydantic."),
+        ("A2: Verifier", "LangChain LCEL + Pydantic + Thi pháp học", "Đếm số tiếng, nhận diện thể thơ và kiểm tra các chữ chưa chắc chắn."),
         ("Human Review", "Streamlit UI / CLI Human-in-the-Loop", "Tạm dừng luồng chờ người dùng duyệt thơ, kiểm tra từ nghi vấn, tùy chỉnh cảm xúc và cao độ trước khi ngâm."),
-        ("A4: Planner", "LLM Emotion Analyzer + Adaptive Replanner", "Phân tích sắc thái cảm xúc, tính toán nhịp ngắt 3 tầng, bù trừ sai lệch thời gian từ vòng phản tư A6."),
+        ("A4: Planner", "LLM Emotion Analyzer + Adaptive Replanner", "Phân tích sắc thái cảm xúc, tính toán nhịp ngắt theo loại, bù trừ sai lệch thời gian từ vòng phản tư A6."),
         ("A5: TTS Synthesizer", "VieNeu TTS + Librosa Pitch/Time Shift", "Tổng hợp âm thanh giọng ngâm, thực hiện Zero-shot Voice Cloning, hậu xử lý biến điệu bán âm."),
         ("A6: Evaluator", "Librosa Acoustic Analysis + Cauchy Z-Score", "Trích xuất đặc trưng âm học (F0, Pauses, RMS), chấm điểm phong cách Style Score [0 - 1], gửi phản hồi về A4.")
     ]
@@ -245,8 +245,8 @@ def create_word_specification(docx_path: str):
 
     doc.add_paragraph().paragraph_format.space_after = Pt(4)
     add_callout(
-        "Vòng phản tư thích nghi (Reflection Loop): Khi điểm phong cách A6 < 0.40 và số vòng lặp < 3, hệ thống tự động rẽ nhánh "
-        "quay về Tác nhân A4 để hiệu chỉnh tăng/giảm thời gian ngắt dòng và ngắt khổ nhằm đạt sự hội tụ chuẩn nghệ sĩ.",
+        "Vòng phản tư thích nghi (Reflection Loop): Khi còn loại nghỉ lệch quá 30 ms, đủ số đo và còn lượt, hệ thống tự động rẽ nhánh "
+        "quay về Tác nhân A4 để hiệu chỉnh đúng loại nghỉ bị lệch và ghép lại các cụm âm thanh.",
         title="CƠ CHẾ PHẢN TƯ TỰ ĐỘNG:"
     )
 
@@ -283,14 +283,13 @@ def create_word_specification(docx_path: str):
     # --- CHƯƠNG 4: KẾT QUẢ THỰC NGHIỆM ĐỊNH LƯỢNG & ĐỐI SÁNH ---
     add_h1("CHƯƠNG 4: KẾT QUẢ THỰC NGHIỆM ĐỊNH LƯỢNG & ĐỐI SÁNH KHOA HỌC")
     doc.add_paragraph(
-        "Thực nghiệm được tiến hành đo đạc tự động trên toàn bộ 39 tệp âm thanh thực tế trong thư mục outputs/ "
-        "đối chiếu trực tiếp với 14 tác phẩm chuẩn từ các nghệ sĩ ngâm thơ chuyên nghiệp:"
+        "Thống kê từ quantitative_audio_analysis.csv. Các nhóm lịch sử khác nội dung và giọng, chỉ dùng để mô tả."
     )
 
     # Bảng số liệu đối sánh
-    bench_table = doc.add_table(rows=6, cols=5)
+    bench_table = doc.add_table(rows=1 + len(metric_table()), cols=5)
     bench_table.alignment = WD_TABLE_ALIGNMENT.CENTER
-    b_headers = ["Nhóm Thử Nghiệm", "Cỡ Mẫu (N)", "Khoảng Nghỉ Dòng", "Khoảng Nghỉ Khổ", "Điểm Phong Cách (S)"]
+    b_headers = ["Nhóm Thử Nghiệm", "Cỡ Mẫu (N)", "Nghỉ ngắn (ms)", "Nghỉ dài (ms)", "Điểm Phong Cách (S)"]
     for j, h in enumerate(b_headers):
         c = bench_table.rows[0].cells[j]
         set_cell_background(c, "1B365D")
@@ -300,13 +299,7 @@ def create_word_specification(docx_path: str):
         r.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
         r.font.size = Pt(9.5)
 
-    bench_data = [
-        ("Baseline TTS (Mô hình gốc)", "4", "428.5 ± 97.1 ms", "Không có (0 ms)", "0.262 ± 0.088"),
-        ("Proposed Agentic (Hệ thống đề xuất)", "17", "327.6 ± 71.2 ms", "1372.7 ± 409.4 ms", "0.334 ± 0.087"),
-        ("Ablation Tối Ưu (PL400_PC80_PCP2000)", "1", "370.0 ms", "1980.0 ms", "0.587 (+124.0%)"),
-        ("Reference Artist (Nghệ sĩ mẫu)", "14", "350.7 ± 45.3 ms", "2460.0 ± 709.7 ms", "0.619 ± 0.141"),
-        ("Target Chuẩn Mục Tiêu", "—", "360.0 ms", "2235.0 ms", "1.000 (Tối đa)")
-    ]
+    bench_data = metric_table()
     for i, row_vals in enumerate(bench_data, start=1):
         row = bench_table.rows[i]
         for idx, val in enumerate(row_vals):
@@ -369,7 +362,7 @@ def create_word_specification(docx_path: str):
     doc.add_paragraph(
         "Hệ thống xây dựng ứng dụng Web hoàn chỉnh (app_streamlit.py) với 5 tính năng đột phá phục vụ trình diễn:\n"
         "1. Phân tầng quy trình 2 bước Human-in-the-Loop: Bước 1 chạy OCR và kiểm định thơ; tạm dừng cho phép người dùng biên tập "
-        "trực tiếp từ nghi vấn, chỉnh sửa thể thơ, điều chỉnh thanh trượt cảm xúc, cao độ (Pitch Shift) và tốc độ (Speed Rate) trước khi chuyển sang Bước 2.\n"
+        "trực tiếp từ nghi vấn, điều chỉnh cao độ (Pitch Shift) và tốc độ (Speed Rate) trước khi chuyển sang Bước 2.\n"
         "2. Nhân bản giọng nói Zero-shot Voice Cloning: Hỗ trợ tải tệp âm thanh WAV/MP3 hoặc ghi âm trực tiếp qua Microphone (st.audio_input).\n"
         "3. Biểu đồ Radar Plotly tương tác: Trực quan hóa 5 trục độ tương thích âm học thời gian thực sau khi ngâm thơ.\n"
         "4. Hiển thị Dạng sóng (Waveform) & Đường bao cao độ F0 (Pitch Contour): Giúp người nghe nhìn thấy trực quan cao độ luyến láy.\n"
@@ -380,9 +373,8 @@ def create_word_specification(docx_path: str):
     add_h1("CHƯƠNG 6: KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN TIẾP THEO")
     doc.add_paragraph(
         "6.1. Kết luận:\n"
-        "Đề tài đã hoàn thành xuất sắc toàn bộ mục tiêu đề ra, minh chứng cho tính khả thi và ưu thế vượt trội của kiến trúc "
-        "đa tác nhân trong việc bảo tồn và tái hiện nghệ thuật diễn xướng dân tộc. Hệ thống đạt tỷ lệ nhận dạng chữ chính xác tuyệt đối, "
-        "khôi phục trọn vẹn nhịp thở bài thơ với khoảng nghỉ chuyển khổ 1372.7 ms, nâng điểm tương đồng phong cách lên 0.587 (+124%)."
+        "Hệ thống lưu lại từng vòng tổng hợp, đánh giá nhịp theo loại quãng nghỉ và chọn bản thu. "
+        "Cần thêm thí nghiệm ghép cặp và đánh giá nghe để kết luận về chất lượng cảm thụ."
     )
     doc.add_paragraph(
         "6.2. Hướng phát triển tiếp theo:\n"
@@ -538,7 +530,7 @@ def create_pdf_specification(pdf_path: str):
     info_data = [
         [Paragraph("<b>Đề tài nghiên cứu:</b>", table_cell), Paragraph("Hệ thống Multi-Agent Tự động Phân tích và Trình diễn Thơ Việt Nam", table_cell)],
         [Paragraph("<b>Kiến trúc điều phối lõi:</b>", table_cell), Paragraph("LangGraph StateGraph Closed-Loop + LangChain LCEL + LangSmith Tracing", table_cell)],
-        [Paragraph("<b>Mô hình AI thị giác & LLM:</b>", table_cell), Paragraph("Google Gemini 3.5 Flash Lite (Structured Output Pydantic)", table_cell)],
+        [Paragraph("<b>Mô hình AI thị giác & LLM:</b>", table_cell), Paragraph("Google Gemini theo cấu hình (Structured Output Pydantic)", table_cell)],
         [Paragraph("<b>Tổng hợp & Xử lý âm thanh:</b>", table_cell), Paragraph("VieNeu TTS + Librosa Acoustic Signal Post-processing", table_cell)],
         [Paragraph("<b>Tính năng mở rộng nổi bật:</b>", table_cell), Paragraph("Zero-shot Voice Cloning, Human-in-the-Loop Web UI & Benchmark Định lượng", table_cell)],
         [Paragraph("<b>Thời gian nghiệm thu / Báo cáo:</b>", table_cell), Paragraph("Tháng 11 / 2026", table_cell)],
@@ -557,13 +549,13 @@ def create_pdf_specification(pdf_path: str):
     story.append(PageBreak())
 
     # CHƯƠNG 1
-    story.append(Paragraph("CHƯƠNG 1: TỔNG QUAN ĐỀ TÀI & ĐỐNG GÓP KHOA HỌC", h1_style))
+    story.append(Paragraph("CHƯƠNG 1: TỔNG QUAN ĐỀ TÀI & ĐÓNG GÓP KHOA HỌC", h1_style))
     story.append(Paragraph(
         "<b>1.1. Bối cảnh & Tính cấp thiết:</b> Các mô hình TTS đọc văn xuôi hiện đại không thể diễn xướng thơ ca "
         "do thiếu niêm luật thi pháp, đọc đều đều không ngắt nhịp và thiếu luyến láy cảm xúc. Đề tài xây dựng "
         "hệ thống Multi-Agent tự động khép kín giải quyết trọn vẹn điểm nghẽn này.<br/>"
         "<b>1.2. Bốn đóng góp cốt lõi:</b> (1) Kiến trúc đồ thị phản tư LangGraph Closed-Loop; "
-        "(2) Tác nhân kiểm định thi pháp LCEL đưa CER về 0.000; (3) Bộ lập kế hoạch nhịp điệu 3 tầng "
+        "(2) Kiểm tra số tiếng và những dòng nghi ngờ; (3) Bộ lập kế hoạch nhịp điệu theo loại nghỉ "
         "kết hợp cảm xúc; (4) Tích hợp Zero-shot Voice Cloning từ file âm thanh hoặc micro trực tiếp.",
         body_style
     ))
@@ -572,16 +564,16 @@ def create_pdf_specification(pdf_path: str):
     story.append(Paragraph("CHƯƠNG 2: KIẾN TRÚC ĐA TÁC NHÂN TỔNG THỂ", h1_style))
     story.append(Paragraph(
         "Hệ thống vận hành theo đồ thị có hướng LangGraph StateGraph, tích hợp cơ chế rẽ nhánh có điều kiện "
-        "quay về Tác nhân A4 khi điểm phong cách của A6 chưa đạt ngưỡng tối ưu:",
+        "quay về Tác nhân A4 khi sai lệch trung bình ở một loại nghỉ vượt 30 ms và còn lượt điều chỉnh.",
         body_style
     ))
 
     arch_pdf_data = [
         [Paragraph("<b>Tác Nhân</b>", table_cell_bold), Paragraph("<b>Công Nghệ</b>", table_cell_bold), Paragraph("<b>Nhiệm Vụ Cốt Lõi</b>", table_cell_bold)],
         [Paragraph("<b>A1: Vision OCR</b>", table_cell_bold), Paragraph("OpenCV + Gemini Flash Lite", table_cell), Paragraph("Khử nghiêng deskew, CLAHE, OCR cấu trúc Pydantic.", table_cell)],
-        [Paragraph("<b>A2: Verifier</b>", table_cell_bold), Paragraph("LangChain LCEL + Thi pháp", table_cell), Paragraph("Xác thực luật thơ bằng trắc, sửa lỗi chính tả triệt để.", table_cell)],
+        [Paragraph("<b>A2: Verifier</b>", table_cell_bold), Paragraph("LangChain LCEL + Thi pháp", table_cell), Paragraph("Đếm tiếng, nhận diện thể thơ, kiểm tra chữ chưa chắc chắn.", table_cell)],
         [Paragraph("<b>Human Review</b>", table_cell_bold), Paragraph("Streamlit Web Demo / CLI", table_cell), Paragraph("Cho phép người dùng can thiệp duyệt thơ trước khi ngâm.", table_cell)],
-        [Paragraph("<b>A4: Planner</b>", table_cell_bold), Paragraph("Emotion LLM + Replanner", table_cell), Paragraph("Lập nhịp ngắt 3 tầng, tính pitch shift và bù trừ sai lệch.", table_cell)],
+        [Paragraph("<b>A4: Planner</b>", table_cell_bold), Paragraph("Emotion LLM + Replanner", table_cell), Paragraph("Lập nhịp ngắt theo loại, tính pitch shift và bù trừ sai lệch.", table_cell)],
         [Paragraph("<b>A5: Synthesizer</b>", table_cell_bold), Paragraph("VieNeu TTS + Librosa Vocoder", table_cell), Paragraph("Tổng hợp âm thanh, Zero-shot Cloning, biến điệu bán âm.", table_cell)],
         [Paragraph("<b>A6: Evaluator</b>", table_cell_bold), Paragraph("Librosa + Cauchy Z-Score", table_cell), Paragraph("Đo đạc F0, Pauses, chấm Style Score và phản hồi về A4.", table_cell)],
     ]
@@ -614,17 +606,13 @@ def create_pdf_specification(pdf_path: str):
     # CHƯƠNG 4
     story.append(Paragraph("CHƯƠNG 4: KẾT QUẢ THỰC NGHIỆM ĐỊNH LƯỢNG", h1_style))
     story.append(Paragraph(
-        "Đo đạc tự động trên 39 tệp âm thanh thực tế đối sánh trực tiếp với 14 track nghệ sĩ chuẩn:",
+        "Thống kê từ CSV lịch sử, các nhóm chưa ghép cặp theo nội dung và giọng.",
         body_style
     ))
 
     bench_pdf_data = [
-        [Paragraph("<b>Nhóm Đối Tượng</b>", table_cell_bold), Paragraph("<b>Cỡ Mẫu</b>", table_cell_bold), Paragraph("<b>Nghỉ Dòng (ms)</b>", table_cell_bold), Paragraph("<b>Nghỉ Khổ (ms)</b>", table_cell_bold), Paragraph("<b>Điểm Phong Cách</b>", table_cell_bold)],
-        [Paragraph("Baseline TTS (Mô hình gốc)", table_cell), Paragraph("4", table_cell), Paragraph("428.5 ± 97.1", table_cell), Paragraph("Không có (0)", table_cell), Paragraph("<b>0.262 ± 0.088</b>", table_cell)],
-        [Paragraph("Proposed Agentic (Đề xuất)", table_cell), Paragraph("17", table_cell), Paragraph("327.6 ± 71.2", table_cell), Paragraph("1372.7 ± 409.4", table_cell), Paragraph("<b>0.334 ± 0.087</b>", table_cell)],
-        [Paragraph("Ablation Tối Ưu (PL400_PC80_PCP2000)", table_cell_bold), Paragraph("1", table_cell), Paragraph("370.0", table_cell), Paragraph("1980.0", table_cell), Paragraph("<b>0.587 (+124%)</b>", table_cell_bold)],
-        [Paragraph("Reference Artist (Nghệ sĩ mẫu)", table_cell), Paragraph("14", table_cell), Paragraph("350.7 ± 45.3", table_cell), Paragraph("2460.0 ± 709.7", table_cell), Paragraph("<b>0.619 ± 0.141</b>", table_cell)],
-        [Paragraph("Target Chuẩn Mục Tiêu", table_cell_bold), Paragraph("—", table_cell), Paragraph("360.0", table_cell), Paragraph("2235.0", table_cell), Paragraph("<b>1.000</b>", table_cell_bold)],
+        [Paragraph("<b>Nhóm Đối Tượng</b>", table_cell_bold), Paragraph("<b>Cỡ Mẫu</b>", table_cell_bold), Paragraph("<b>Nghỉ ngắn (ms)</b>", table_cell_bold), Paragraph("<b>Nghỉ dài (ms)</b>", table_cell_bold), Paragraph("<b>Điểm Phong Cách</b>", table_cell_bold)],
+        *[[Paragraph(cell, table_cell) for cell in row] for row in metric_table()],
     ]
     t_bench = Table(bench_pdf_data, colWidths=[130, 45, 95, 105, 105])
     t_bench.setStyle(TableStyle([
@@ -672,40 +660,20 @@ def create_pdf_specification(pdf_path: str):
 # HÀM CHÍNH (MAIN)
 # ==============================================================================
 def main():
-    print("=" * 65)
-    print("  BẮT ĐẦU TẠO BẢN ĐẶC TẢ HỆ THỐNG VÀ BÁO CÁO NCKH V4.0  ")
-    print("=" * 65)
-
+    parser = argparse.ArgumentParser(description="Xuất báo cáo theo mẫu v4.")
+    parser.add_argument("--copy-to", type=Path, help="Thư mục nhận thêm một bản sao DOCX và PDF")
+    args = parser.parse_args()
     base_docx = "DAC_TA_DU_AN_NCKH_v4.docx"
     base_pdf = "DAC_TA_DU_AN_NCKH_v4.pdf"
-
-    # 1. Tạo tệp tại thư mục dự án
     create_word_specification(base_docx)
     create_pdf_specification(base_pdf)
-
-    # 2. Sao chép ra thư mục Downloads của người dùng
-    downloads_dir = Path(r"C:\Users\ASUS\Downloads")
-    if downloads_dir.exists():
-        try:
-            shutil.copy2(base_docx, downloads_dir / base_docx)
-            shutil.copy2(base_pdf, downloads_dir / base_pdf)
-            print(f"[OK] Đã lưu bản sao vào Downloads: {downloads_dir / base_docx}")
-            print(f"[OK] Đã lưu bản sao vào Downloads: {downloads_dir / base_pdf}")
-        except Exception as e:
-            print(f"[Warning] Lỗi khi sao chép vào Downloads: {e}")
-
-    # 3. Sao chép ra thư mục Artifacts của phiên làm việc
-    artifact_dir = Path(r"C:\Users\ASUS\.gemini\antigravity\brain\34b56a45-effe-40be-869f-4759d0511e8a")
-    if artifact_dir.exists():
-        try:
-            shutil.copy2(base_docx, artifact_dir / base_docx)
-            shutil.copy2(base_pdf, artifact_dir / base_pdf)
-            print(f"[OK] Đã lưu bản sao vào Artifacts: {artifact_dir / base_docx}")
-            print(f"[OK] Đã lưu bản sao vào Artifacts: {artifact_dir / base_pdf}")
-        except Exception as e:
-            print(f"[Warning] Lỗi khi sao chép vào Artifacts: {e}")
-
-    print("\n[HOÀN TẤT TOÀN DIỆN] Toàn bộ bản đặc tả báo cáo v4.0 Word và PDF đã hoàn thành xuất sắc!")
+    if args.copy_to:
+        args.copy_to.mkdir(parents=True, exist_ok=True)
+        for source in (base_docx, base_pdf):
+            dest = args.copy_to / source
+            if dest.resolve() != Path(source).resolve():
+                shutil.copy2(source, dest)
+                print(f"Đã lưu bản sao tại {dest}")
 
 
 if __name__ == "__main__":

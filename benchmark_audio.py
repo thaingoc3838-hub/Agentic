@@ -47,7 +47,7 @@ def classify_audio_file(file_path: Path) -> str:
         return "Ablation Study"
     
     # Nhóm 3: Hệ thống Agentic đề xuất (Chạy qua toàn trình A1-A6)
-    if name.startswith("2026") and name.endswith(".wav"):
+    if name[:4].isdigit() and name.endswith(".wav"):
         return "Proposed Agentic"
     
     return "Other"
@@ -210,7 +210,8 @@ def export_reports_and_csv(df: pd.DataFrame, stats: dict):
         ("exp_pc200.wav", 200, "Ngắt rõ giữa vế (Clause=200ms)"),
         ("exp_couplet.wav", 150, "Luật ngắt nhịp câu đôi (Couplet=150ms)"),
         ("exp_pl350_pc80_pcp1000.wav", 80, "Tối ưu Line 350ms, Couplet 1000ms"),
-        ("exp_pl400_pc80_pcp1500.wav", 80, "Tối ưu Line 400ms, Couplet 1500ms"),
+        ("exp_pl400_pc80_pcp1500.wav", 80, "Line 400ms, Couplet 1500ms"),
+        ("exp_pl400_pc80_pcp2000.wav", 80, "Line 400ms, Couplet 2000ms"),
     ]
     abl_rows = []
     for fname, pc_val, desc in ablation_files:
@@ -405,13 +406,15 @@ def generate_figures(df: pd.DataFrame, stats: dict, fig_dir: Path):
     # FIGURE 4: Ablation Study - Tác động của cấu hình khoảng nghỉ vế (Clause Pause)
     # =========================================================================
     # Lấy các điểm thực nghiệm Ablation
-    abl_points = [
-        (0, df[df["file"] == "exp_pc0.wav"]["style_score"].values[0] if len(df[df["file"] == "exp_pc0.wav"]) else 0.28, "PC=0ms (Không vế)"),
-        (80, df[df["file"] == "exp_pc80.wav"]["style_score"].values[0] if len(df[df["file"] == "exp_pc80.wav"]) else 0.42, "PC=80ms (Nhẹ)"),
-        (150, df[df["file"] == "exp_couplet.wav"]["style_score"].values[0] if len(df[df["file"] == "exp_couplet.wav"]) else 0.46, "PC=150ms (Couplet)"),
-        (200, df[df["file"] == "exp_pc200.wav"]["style_score"].values[0] if len(df[df["file"] == "exp_pc200.wav"]) else 0.38, "PC=200ms (Quá dài)"),
-    ]
-    
+    abl_points = []
+    for pc in (0, 80, 200):
+        subset = df.loc[df["file"] == f"exp_pc{pc}.wav", "style_score"].dropna()
+        if not subset.empty:
+            abl_points.append((pc, float(subset.iloc[0]), f"PC={pc} ms"))
+    if not abl_points:
+        print("Không có WAV đối chứng ngắt vế, bỏ qua hình 4.")
+        return
+
     fig, ax = plt.subplots(figsize=(8, 4.5), dpi=300)
     x_vals = [p[0] for p in abl_points]
     y_vals = [p[1] for p in abl_points]
@@ -425,8 +428,8 @@ def generate_figures(df: pd.DataFrame, stats: dict, fig_dir: Path):
     
     ax.set_xlabel("Thời gian ngắt nhịp vế câu Pause Clause (ms)", fontsize=11)
     ax.set_ylabel("Điểm phong cách nghệ sĩ (Style Score)", fontsize=11)
-    ax.set_title("Khảo sát cắt lát Ablation: Vùng tối ưu của khoảng ngắt nhịp phụ âm thơ", fontsize=12, fontweight="bold", pad=12)
-    ax.set_ylim(0.2, 0.55)
+    ax.set_title("Khảo sát khoảng nghỉ giữa các vế thơ", fontsize=12, fontweight="bold", pad=12)
+    ax.set_ylim(0, max(0.55, max(y_vals) + 0.15))
     ax.set_xlim(-20, 240)
     ax.grid(True, linestyle=":", alpha=0.6)
 
@@ -442,7 +445,7 @@ def main():
     print("  HỆ THỐNG ĐO ĐẠC VÀ PHÂN TÍCH ĐỊNH LƯỢNG ÂM THANH NCKH AGENTIC  ")
     print("=" * 65)
     df, stats = collect_benchmark_data()
-    df_main, df_summary, fig_dir = export_reports_and_csv(df, stats)
+    df_main, _, fig_dir = export_reports_and_csv(df, stats)
     generate_figures(df, stats, fig_dir)
     print("\n[HOÀN THÀNH TOÀN TRÌNH] Toàn bộ dữ liệu, bảng số liệu và hình ảnh đã được tạo thành công.")
 

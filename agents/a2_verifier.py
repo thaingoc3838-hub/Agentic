@@ -156,6 +156,8 @@ def run(job: Job, use_llm: bool = True) -> Job:
         stanzas = split_stanzas(text)
         lines = [ln for st in stanzas for ln in st]
 
+        if not lines:
+            raise ValueError("Bài thơ rỗng sau khi làm sạch.")
         job.poem_type = detect_poem_type(lines)
         job.flags = flag_lines(lines, job.poem_type)
 
@@ -164,9 +166,12 @@ def run(job: Job, use_llm: bool = True) -> Job:
         if use_llm and uncertain:               # không có dòng nghi ngờ thì khỏi gọi API
             result = _call_llm(text, uncertain, job.poem_type)
             verified = result.get("text", text)
-            # Kiểm tra an toàn: số dòng phải giữ nguyên, nếu không thì bỏ kết quả LLM
-            if len([l for l in verified.splitlines() if l.strip()]) != len(lines):
-                job.errors.append("A2: LLM làm đổi số dòng, giữ nguyên bản OCR")
+            original, revised = text.strip().splitlines(), verified.strip().splitlines()
+            if len(revised) != len(original) or any(
+                bool(a.strip()) != bool(b.strip()) or ("[?]" not in a and a.strip() != b.strip())
+                for a, b in zip(original, revised)
+            ):
+                job.errors.append("A2: Bản sửa đổi cấu trúc hoặc dòng chắc chắn, giữ nguyên OCR")
                 verified = text
 
         job.verified_text = verified

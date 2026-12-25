@@ -1,84 +1,95 @@
-"""a5_run.py - Cầu nối: gọi a5_synth.py bằng Python của venv_tts và áp dụng điều chỉnh cảm xúc & clone giọng tùy ý."""
+"""Tổng hợp giọng một lần cho mỗi kịch bản. Các vòng chỉnh nhịp chỉ ghép lại WAV."""
+import hashlib
+import json
 import os
 import subprocess
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
+import numpy as np
+import soundfile as sf
+
+from agents.prosody import DEFAULT_PAUSES, SR, assemble, plan_phrases, trim_voice
 from schemas import Job, Status
 
 TTS_PYTHON = Path("venv_tts/Scripts/python.exe")
 REF = {"A": "data/ref/ref_A.wav", "B": "data/ref/ref_B.wav"}
 
-# Mặc định khi A4 chưa đặt tham số (chọn theo thí nghiệm ngày 04/11: A6 = 0,587)
-DEFAULT_PAUSES = {
-    "pause_line_ms": 400,      # giữa dòng 6 và dòng 8
-    "pause_stanza_ms": 1800,   # giữa các khổ (dòng trống)
-    "pause_clause_ms": 80,     # giữa các cụm trong một dòng (theo dấu phẩy)
-    "pause_couplet_ms": 1200,  # cuối mỗi cặp lục bát
-    "pause_half_ms": 200,      # giữa hai nửa 3-3 hoặc 4-4 trong một dòng
-}
+
+def run_dir(job: Job) -> Path:
+    return Path("outputs/runs") / job.job_id / job.run_id
 
 
-def _pause(job: Job, key: str) -> str:
-    return str(job.plan_params.get(key, DEFAULT_PAUSES[key]))
+def _resolve_ref_audio(job: Job) -> Path:
+    ref = job.custom_ref_audio or REF.get(job.speaker_id)
+    if not ref or not Path(ref).is_file():
+        raise FileNotFoundError("Không tìm thấy giọng tham chiếu đã chọn.")
+    return Path(ref)
 
 
-def _resolve_ref_audio(job: Job) -> str:
-    """Xác định file âm thanh mẫu: hỗ trợ Zero-shot Voice Cloning từ file tải lên hoặc ghi âm."""
-    if job.custom_ref_audio and Path(job.custom_ref_audio).exists():
-        custom_path = Path(job.custom_ref_audio)
-        # Chuẩn hóa về file .wav 48kHz nếu là định dạng khác (mp3, ogg, m4a)
-        if not custom_path.suffix.lower() == ".wav":
+def _prepare_voice(raw, rate, pitch):
+    # Chỉ đổi tốc độ phần có tiếng. Tất cả quãng nghỉ được ghép sau bước này.
+    voice = np.asarray(raw, dtype=np.float32)
+    if not 0.5 <= rate <= 2 or not -6 <= pitch <= 6:
+        raise ValueError("Tốc độ hoặc cao độ nằm ngoài giới hạn.")
+    if pitch or rate != 1.0:
+        import librosa
+        if pitch:
+            voice = librosa.effects.pitch_shift(voice, sr=SR, n_steps=pitch)
+        if rate != 1.0:
+            voice = librosa.effects.time_stretch(voice, rate=rate)
+    return trim_voice(voice)
+
+
+def _voices(job, plan, folder):
+    ref = _resolve_ref_audio(job)
+    phrases = [text for text, _ in plan]
+    config = json.dumps([phrases, job.speech_rate, job.pitch_shift, SR], ensure_ascii=False)
+    digest = hashlib.sha256(config.encode() + ref.read_bytes()).hexdigest()[:24]
+    cache = folder / f"voice_{digest}.npz"
+    if cache.exists():
+        with np.load(cache, allow_pickle=False) as data:
+            return [data[f"arr_{i}"] for i in range(len(phrases))]
+    if job.replay_of:
+        raise ValueError("Kịch bản hoặc giọng tham chiếu khác bản gốc, dừng để tránh sinh lại giọng.")
+    with TemporaryDirectory(dir=folder) as tmp:
+        script = Path(tmp) / "phrases.json"
+        script.write_text(json.dumps(phrases, ensure_ascii=False), encoding="utf-8")
+        if ref.suffix.lower() != ".wav":
             import librosa
-            import soundfile as sf
-            wav_path = Path("outputs") / f"{job.job_id}_custom_ref.wav"
-            y, sr = librosa.load(str(custom_path), sr=48000)
-            sf.write(str(wav_path), y, sr)
-            return str(wav_path)
-        return str(custom_path)
-    return REF.get(job.speaker_id, REF["A"])
+            y, _ = librosa.load(str(ref), sr=SR, mono=True)
+            ref = Path(tmp) / "ref.wav"
+            sf.write(ref, y, SR)
+        raw = Path(tmp) / "raw.npz"
+        proc = subprocess.run(
+            [str(TTS_PYTHON), "agents/a5_synth.py", "--parts", str(script), str(ref), str(raw)],
+            env={**os.environ, "PYTHONIOENCODING": "utf-8"}, stderr=subprocess.PIPE,
+            text=True, encoding="utf-8", errors="replace", timeout=1800,
+        )
+        if proc.returncode:
+            raise RuntimeError(proc.stderr[-600:] or f"VieNeu exit {proc.returncode}")
+        with np.load(raw, allow_pickle=False) as data:
+            voices = [_prepare_voice(data[f"arr_{i}"], job.speech_rate, job.pitch_shift)
+                      for i in range(len(phrases))]
+        np.savez(raw, *voices)
+        raw.replace(cache)
+    return voices
 
 
 def run(job: Job) -> Job:
     try:
-        Path("outputs").mkdir(exist_ok=True)
-        poem_file = Path("outputs") / f"{job.job_id}_poem.txt"
-        poem_file.write_text(job.verified_text or "", encoding="utf-8")
-        out = Path("outputs") / f"{job.job_id}.wav"
-
-        ref_audio = _resolve_ref_audio(job)
-        print(f"[A5 Synthesis] Sử dụng mẫu giọng: {ref_audio}", flush=True)
-
-        env = {**os.environ, "PYTHONIOENCODING": "utf-8"}   # tránh lỗi tiếng Việt khi in
-        r = subprocess.run(
-            [str(TTS_PYTHON), "agents/a5_synth.py", str(poem_file),
-             ref_audio, str(out),
-             _pause(job, "pause_line_ms"),
-             _pause(job, "pause_stanza_ms"),
-             _pause(job, "pause_clause_ms"),
-             _pause(job, "pause_couplet_ms"),
-             _pause(job, "pause_half_ms")],
-            capture_output=True, text=True, encoding="utf-8", env=env,
-        )
-        if r.returncode != 0:
-            raise RuntimeError(r.stderr[-500:])
-
-        # Áp dụng hậu xử lý âm học theo sắc thái cảm xúc từ A4 (Pitch Shift & Speech Rate)
-        if (job.pitch_shift != 0.0 or job.speech_rate != 1.0) and out.exists():
-            try:
-                import librosa
-                import soundfile as sf
-                y, sr = librosa.load(str(out), sr=None)
-                if job.pitch_shift != 0.0:
-                    y = librosa.effects.pitch_shift(y, sr=sr, n_steps=job.pitch_shift)
-                if job.speech_rate != 1.0 and 0.5 <= job.speech_rate <= 2.0:
-                    y = librosa.effects.time_stretch(y, rate=job.speech_rate)
-                sf.write(str(out), y, sr)
-            except Exception as pe:
-                print(f"[A5 Warning] Lỗi điều chỉnh cao độ/tốc độ: {pe}", flush=True)
-
+        text = job.verified_text or ""
+        plan = plan_phrases(text, job.poem_type.value)
+        folder = run_dir(job)
+        folder.mkdir(parents=True, exist_ok=True)
+        voices = _voices(job, plan, folder)
+        audio, job.pause_events = assemble(voices, plan, {**DEFAULT_PAUSES, **job.plan_params},
+                                           job.pause_offsets_ms)
+        out = folder / f"round_{job.retries + 1:02d}.wav"
+        sf.write(out, audio, SR)
         job.audio_path = str(out)
         job.status = Status.SYNTHESIZED
-    except Exception as e:
-        job.errors.append(f"A5: {type(e).__name__}: {e}")
+    except Exception as exc:
+        job.errors.append(f"A5: {type(exc).__name__}: {exc}")
         job.status = Status.FAILED
     return job

@@ -9,5 +9,11 @@ cache/
 venv_tts/
 data/ref/
 outputs/credentials.json
-token.json
 *.wav
+.env.*
+!.env.example
+.pytest_cache/
+.ruff_cache/
+*.py[cod]
+logs/
+*.npz

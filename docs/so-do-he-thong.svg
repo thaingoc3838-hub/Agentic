@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 914" width="1320" height="914" role="img" aria-labelledby="title desc" font-family="Segoe UI, Arial, sans-serif">
+<title id="title">Kiến trúc ngâm thơ Việt từ ảnh viết tay</title>
+<desc id="desc">A1 và A2 xử lý ảnh và lời thơ trước khi người dùng duyệt. A3 chuẩn bị tham chiếu cho A4 và A6. A4 lập kế hoạch, A5 tạo bản thu, A6 đo nhịp. Nếu cần, A4 điều chỉnh và A5 ghép lại. Khi dừng, hệ thống chọn bản tốt nhất theo nhịp và có thể gửi lên Drive qua A7.</desc>
+<defs>
+  <marker id="flow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 10 10"><path d="M0 0 L10 5 L0 10 Z" fill="#325770"/></marker>
+  <marker id="ref" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 10 10"><path d="M0 0 L10 5 L0 10 Z" fill="#765099"/></marker>
+  <marker id="feedback" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 10 10"><path d="M0 0 L10 5 L0 10 Z" fill="#b4541b"/></marker>
+</defs>
+<rect width="1320" height="914" rx="24" fill="#ffffff"/>
+  <text x="47" y="55" font-size="35" fill="#112c3b" font-weight="700" >Từ ảnh bài thơ đến bản ngâm</text>
+  <text x="49" y="90" font-size="21" fill="#456071" font-weight="400" >LangGraph điều phối theo từng bài. A3 chuẩn bị dữ liệu dùng chung từ trước.</text>
+  <text x="1272" y="55" font-size="18" fill="#006657" font-weight="700" text-anchor="end" letter-spacing="1.8">NCKH   /   A1–A7</text>
+<g transform="translate(48 124)">
+  <rect width="370" height="159" rx="17" fill="#eff7fd" stroke="#b6d6e8" stroke-width="1.6"/>
+  <text x="22" y="32" font-size="17" fill="#17618a" font-weight="700" letter-spacing="1.25">A1   /   ẢNH ĐẦU VÀO</text>
+  <text x="22" y="70" font-size="26" fill="#112c3b" font-weight="700" >Nhận dạng chữ viết</text>
+  <text x="22" y="105" font-size="20" fill="#304d60" font-weight="400" >OpenCV xử lý ảnh. Gemini</text>
+  <text x="22" y="133" font-size="20" fill="#304d60" font-weight="400" >trả về lời và chữ chưa rõ.</text>
+</g>
+<g transform="translate(475 124)">
+  <rect width="370" height="159" rx="17" fill="#eff7fd" stroke="#b6d6e8" stroke-width="1.6"/>
+  <text x="22" y="32" font-size="17" fill="#17618a" font-weight="700" letter-spacing="1.25">A2   /   VĂN BẢN</text>
+  <text x="22" y="70" font-size="26" fill="#112c3b" font-weight="700" >Kiểm tra thể thơ</text>
+  <text x="22" y="105" font-size="20" fill="#304d60" font-weight="400" >Đếm tiếng và đánh dấu lỗi.</text>
+  <text x="22" y="133" font-size="20" fill="#304d60" font-weight="400" >Kiểm tra bản sửa của LLM.</text>
+</g>
+<g transform="translate(902 124)">
+  <rect width="370" height="159" rx="17" fill="#eff7fd" stroke="#b6d6e8" stroke-width="1.6"/>
+  <text x="22" y="32" font-size="17" fill="#17618a" font-weight="700" letter-spacing="1.25">CLI   /   STREAMLIT</text>
+  <text x="22" y="70" font-size="26" fill="#112c3b" font-weight="700" >Duyệt lời thơ</text>
+  <text x="22" y="105" font-size="20" fill="#304d60" font-weight="400" >Giữ hoặc sửa câu, dòng, khổ.</text>
+  <text x="22" y="133" font-size="20" fill="#304d60" font-weight="400" >CLI có thể tự động duyệt.</text>
+</g>
+<g transform="translate(48 353)">
+  <rect width="370" height="159" rx="17" fill="#f6f1fb" stroke="#d7c5e7" stroke-width="1.6"/>
+  <text x="22" y="32" font-size="17" fill="#68468d" font-weight="700" letter-spacing="1.25">A3   /   NGOẠI TUYẾN</text>
+  <text x="22" y="70" font-size="26" fill="#112c3b" font-weight="700" >Đo kho giọng mẫu</text>
+  <text x="22" y="105" font-size="20" fill="#304d60" font-weight="400" >MP3 → style_features.json</text>
+  <text x="22" y="133" font-size="20" fill="#304d60" font-weight="400" >Mốc nghỉ và đặc trưng F0.</text>
+</g>
+<g transform="translate(475 353)">
+  <rect width="370" height="159" rx="17" fill="#ebf8f3" stroke="#aadacd" stroke-width="1.6"/>
+  <text x="22" y="32" font-size="17" fill="#006657" font-weight="700" letter-spacing="1.25">A4   /   KHỞI TẠO</text>
+  <text x="22" y="70" font-size="26" fill="#112c3b" font-weight="700" >Lập kế hoạch ngâm</text>
+  <text x="22" y="105" font-size="20" fill="#304d60" font-weight="400" >Đặt tốc độ, cao độ và mục</text>
+  <text x="22" y="133" font-size="20" fill="#304d60" font-weight="400" >tiêu cho 5 loại khoảng nghỉ.</text>
+</g>
+<g transform="translate(902 353)">
+  <rect width="370" height="159" rx="17" fill="#ebf8f3" stroke="#aadacd" stroke-width="1.6"/>
+  <text x="22" y="32" font-size="17" fill="#006657" font-weight="700" letter-spacing="1.25">A5   /   VIENEU</text>
+  <text x="22" y="70" font-size="26" fill="#112c3b" font-weight="700" >Tổng hợp và ghép âm</text>
+  <text x="22" y="105" font-size="20" fill="#304d60" font-weight="400" >Lưu cụm giọng, ghép WAV</text>
+  <text x="22" y="133" font-size="20" fill="#304d60" font-weight="400" >48 kHz và ghi mốc từng cụm.</text>
+</g>
+<g transform="translate(902 595)">
+  <rect width="370" height="159" rx="17" fill="#fff4e9" stroke="#efc9a7" stroke-width="1.6"/>
+  <text x="22" y="32" font-size="17" fill="#944313" font-weight="700" letter-spacing="1.25">A4   /   HIỆU CHỈNH</text>
+  <text x="22" y="70" font-size="26" fill="#112c3b" font-weight="700" >Bù sai số từng vị trí</text>
+  <text x="22" y="105" font-size="20" fill="#304d60" font-weight="400" >Trừ 80% sai số, giới hạn</text>
+  <text x="22" y="133" font-size="20" fill="#304d60" font-weight="400" >lệnh rồi dùng lại cụm giọng.</text>
+</g>
+<g transform="translate(475 595)">
+  <rect width="370" height="159" rx="17" fill="#ebf8f3" stroke="#aadacd" stroke-width="1.6"/>
+  <text x="22" y="32" font-size="17" fill="#006657" font-weight="700" letter-spacing="1.25">A6   /   ĐÁNH GIÁ</text>
+  <text x="22" y="70" font-size="26" fill="#112c3b" font-weight="700" >Đo nhịp trên WAV</text>
+  <text x="22" y="105" font-size="20" fill="#304d60" font-weight="400" >Ghi sai số từng khoảng nghỉ</text>
+  <text x="22" y="133" font-size="20" fill="#304d60" font-weight="400" >và điểm phong cách toàn bài.</text>
+</g>
+<g transform="translate(48 595)">
+  <rect width="370" height="159" rx="17" fill="#edf2f7" stroke="#b3c6d7" stroke-width="1.6"/>
+  <text x="22" y="32" font-size="17" fill="#25425b" font-weight="700" letter-spacing="1.25">ĐẦU RA   /   A7</text>
+  <text x="22" y="70" font-size="26" fill="#112c3b" font-weight="700" >Chọn bản và lưu</text>
+  <text x="22" y="105" font-size="20" fill="#304d60" font-weight="400" >Lưu WAV, TXT và JSON.</text>
+  <text x="22" y="133" font-size="20" fill="#304d60" font-weight="400" >Tải lên Drive nếu được bật.</text>
+</g>
+  <path d="M418 203 H472" fill="none" stroke="#325770" stroke-width="3" stroke-linejoin="round" marker-end="url(#flow)"/>
+  <path d="M845 203 H899" fill="none" stroke="#325770" stroke-width="3" stroke-linejoin="round" marker-end="url(#flow)"/>
+  <path d="M1087 283 V318 H660 V350" fill="none" stroke="#325770" stroke-width="3" stroke-linejoin="round" marker-end="url(#flow)"/>
+  <path d="M418 433 H472" fill="none" stroke="#765099" stroke-width="3" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#ref)"/>
+  <path d="M233 512 V554 H560 V592" fill="none" stroke="#765099" stroke-width="3" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#ref)"/>
+  <path d="M845 433 H899" fill="none" stroke="#325770" stroke-width="3" stroke-linejoin="round" marker-end="url(#flow)"/>
+  <path d="M965 512 V554 H760 V592" fill="none" stroke="#325770" stroke-width="3" stroke-linejoin="round" marker-end="url(#flow)"/>
+  <path d="M845 675 H899" fill="none" stroke="#b4541b" stroke-width="3" stroke-linejoin="round" marker-end="url(#feedback)"/>
+  <path d="M1150 595 V515" fill="none" stroke="#b4541b" stroke-width="3" stroke-linejoin="round" marker-end="url(#feedback)"/>
+  <path d="M475 675 H421" fill="none" stroke="#325770" stroke-width="3" stroke-linejoin="round" marker-end="url(#flow)"/>
+  <text x="864" y="545" font-size="17" fill="#325770" font-weight="600" text-anchor="middle">WAV</text>
+  <text x="340" y="545" font-size="17" fill="#68468d" font-weight="600" >Tham chiếu</text>
+  <text x="1166" y="559" font-size="17" fill="#944313" font-weight="600" >Ghép lại</text>
+  <text x="446" y="660" font-size="16" fill="#325770" font-weight="600" text-anchor="middle">Dừng</text>
+  <text x="873" y="660" font-size="16" fill="#944313" font-weight="600" text-anchor="middle">Sửa</text>
+<path d="M48 790 H1272" stroke="#d6e1e8" stroke-width="2"/>
+  <text x="48" y="832" font-size="22" fill="#006657" font-weight="700" >Hội tụ khi đo đủ và mọi điểm nghỉ lệch tối đa 30 ms.</text>
+  <text x="1272" y="832" font-size="21" fill="#112c3b" font-weight="600" text-anchor="end">Mặc định tối đa 4 bản thu</text>
+  <text x="48" y="871" font-size="20" fill="#456071" font-weight="400" >Dừng sớm nếu thiếu số đo, không có điểm nghỉ hoặc hết khả năng điều chỉnh. Lỗi xử lý được ghi riêng.</text>
+</svg>

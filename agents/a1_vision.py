@@ -4,7 +4,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-from typing import Optional
 
 import cv2
 import numpy as np
@@ -184,7 +183,9 @@ def run(job: Job, use_preprocessed: bool = True) -> Job:
         job.raw_text = result.get("text", "")
         job.uncertain_words = result.get("uncertain_words", [])
 
-        words = max(len(job.raw_text.split()), 1)
+        if not job.raw_text.strip():
+            raise ValueError("OCR không đọc được văn bản.")
+        words = len(job.raw_text.split())
         job.ocr_confidence = round(1 - len(job.uncertain_words) / words, 3)
         job.status = Status.OCR_DONE
     except Exception as e:

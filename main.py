@@ -6,13 +6,13 @@ from dotenv import load_dotenv
 # Luôn load biến môi trường đầu tiên để bật LangSmith Tracing
 load_dotenv()
 
-from schemas import Job, Status
+from schemas import Status
 from workflow import run_pipeline
 
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        print("Sử dụng: python main.py <đường_dẫn_ảnh> [speaker_id: A hoặc B] [--interactive]")
+        print("Sử dụng: python main.py <đường_dẫn_ảnh> [speaker_id: A hoặc B] [--interactive] [--local]")
         print("Ví dụ  : python main.py data/samples/tho01.png A")
         print("Ví dụ  : python main.py data/samples/tho01.png A --interactive")
         sys.exit(1)
@@ -34,7 +34,7 @@ if __name__ == "__main__":
     print(f" Human-in-the-Loop: {'BẬT (sẽ dừng duyệt bài thơ)' if interactive else 'TẮT (tự động 100%)'}")
     print("=" * 60)
 
-    job = run_pipeline(img, spk, interactive=interactive)
+    job = run_pipeline(img, spk, interactive=interactive, upload_drive="--local" not in sys.argv[2:])
 
     print("\n" + "=" * 60)
     print(" KẾT QUẢ THỰC THI PIPELINE")
@@ -45,6 +45,7 @@ if __name__ == "__main__":
     print(f" Tốc độ ngâm    : {job.speech_rate}x | Cao độ: {job.pitch_shift:+0.1f}st")
     print(f" Số dòng nghi ngờ: {len(job.flags)}")
     print(f" Số vòng lặp A4  : {job.retries}")
+    print(f" Kết thúc vòng lặp: {job.stop_reason} | Đạt dung sai: {job.converged} | Bản chọn: {job.best_round}")
     print(f" Điểm phong cách : {job.style_score}")
     print(f" File audio sinh : {job.audio_path}")
     if job.drive_links:
@@ -54,3 +55,6 @@ if __name__ == "__main__":
         for e in job.errors:
             print(f"   [!] {e}")
     print("=" * 60)
+
+    if job.status == Status.FAILED:
+        sys.exit(1)
