@@ -4,4 +4,5 @@ exp_pc80.wav,80,Ngắt nhẹ giữa vế (Clause=80ms),414.0,,29.1,0.277
 exp_pc200.wav,200,Ngắt rõ giữa vế (Clause=200ms),326.0,,28.8,0.334
 exp_couplet.wav,150,Luật ngắt nhịp câu đôi (Couplet=150ms),334.0,1014.0,27.1,0.346
 exp_pl350_pc80_pcp1000.wav,80,"Tối ưu Line 350ms, Couplet 1000ms",306.0,1026.0,25.7,0.286
-exp_pl400_pc80_pcp1500.wav,80,"Tối ưu Line 400ms, Couplet 1500ms",370.0,1525.0,28.1,0.453
+exp_pl400_pc80_pcp1500.wav,80,"Line 400ms, Couplet 1500ms",370.0,1525.0,28.1,0.453
+exp_pl400_pc80_pcp2000.wav,80,"Line 400ms, Couplet 2000ms",357.0,2005.0,29.1,0.587
