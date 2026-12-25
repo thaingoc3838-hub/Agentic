@@ -7,6 +7,7 @@ import numpy as np
 import soundfile as sf
 
 from agents.a3_style import analyze_file
+from agents.prosody import audible_edges as _audible_edges
 from schemas import Job, Status
 
 HOLDOUT_PREFIX = ("11", "12", "13", "14")      # tập kiểm tra, không dùng để rút style
@@ -67,19 +68,12 @@ def score_features(feat: dict, stats: dict | None = None) -> tuple[float, dict]:
 
 
 def evaluate_file(path: str) -> tuple[float, dict]:
-    return score_features(analyze_file(path))
-
-
-def _audible_edges(voice: np.ndarray, sr: int):
-    """Biên hoạt động theo RMS từng khung 5 ms, ngưỡng -36 dB theo đỉnh của cụm."""
-    frame = max(1, round(sr * 0.005))
-    padded = np.pad(voice, (0, (-len(voice)) % frame))
-    rms = np.sqrt(np.mean(padded.reshape(-1, frame) ** 2, axis=1))
-    peak = float(rms.max(initial=0))
-    if not np.isfinite(peak) or peak < 1e-5:
-        return None
-    indices = np.flatnonzero(rms >= peak * 10 ** (-36 / 20))
-    return int(indices[0]) * frame, min(len(voice), (int(indices[-1]) + 1) * frame)
+    feat = analyze_file(path)
+    score, detail = score_features(feat)
+    # Chẩn đoán bổ sung cho A4, không thay đổi thang điểm benchmark.
+    detail["pitch_hz_std"].update(median_hz=feat["pitch_median_hz"],
+                                  span_st=feat["pitch_span_st"], frames=feat["pitch_frames"])
+    return score, detail
 
 
 def measure_rhythm(audio, sr, events, targets):

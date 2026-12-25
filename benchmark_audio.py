@@ -4,6 +4,7 @@ Tự động quét các tệp âm thanh trong outputs/, tính toán các chỉ s
 đối sánh với mẫu nghệ sĩ chuẩn (Reference Gold Standard), xuất bảng dữ liệu CSV
 và vẽ các đồ thị học thuật chuẩn bài báo/luận văn khoa học.
 """
+import argparse
 import os
 import sys
 import json
@@ -139,10 +140,9 @@ def collect_benchmark_data():
     return df, stats
 
 
-def export_reports_and_csv(df: pd.DataFrame, stats: dict):
+def export_reports_and_csv(df: pd.DataFrame, stats: dict, exp_dir=Path('experiments')):
     """Xuất các file CSV chi tiết và bảng tổng hợp thống kê."""
-    exp_dir = Path("experiments")
-    exp_dir.mkdir(exist_ok=True)
+    exp_dir.mkdir(parents=True, exist_ok=True)
     fig_dir = exp_dir / "figures"
     fig_dir.mkdir(exist_ok=True)
     
@@ -440,12 +440,98 @@ def generate_figures(df: pd.DataFrame, stats: dict, fig_dir: Path):
     print(f"[OK] Figure 4: {fig4_path}")
 
 
+def _voice_digest(job):
+    import hashlib
+
+    folder = Path("outputs/runs") / job.job_id / job.run_id
+    if not folder.resolve().is_relative_to(Path("outputs/runs").resolve()):
+        raise ValueError("Thư mục cache không hợp lệ.")
+    caches = list(folder.glob("voice_*.npz"))
+    if len(caches) != 1:
+        raise ValueError(f"Thiếu cache duy nhất cho {job.job_id}.")
+    return hashlib.sha256(caches[0].read_bytes()).hexdigest()
+
+
+def _measure_job(job, stats):
+    import soundfile as sf
+    from agents.a6_eval import measure_rhythm
+    from agents.a4_planner import converged
+
+    wav = Path("outputs") / (job.job_id + ".wav")
+    feat = analyze_file(str(wav))
+    score, _ = score_features(feat, stats)
+    samples, sr = sf.read(wav, dtype="float32")
+    job.rhythm_detail = measure_rhythm(samples, sr, job.pause_events, job.pause_targets)
+    errors = [abs(e["measured_ms"] - job.pause_targets[e["kind"]])
+              for e in job.pause_events if e.get("measured_ms") is not None]
+    return {
+        "file": wav.name, "round": job.best_round, "style_score": score,
+        "pitch_hz_std": feat["pitch_hz_std"], "pitch_span_st": feat["pitch_span_st"],
+        "pitch_median_hz": feat["pitch_median_hz"], "pitch_frames": feat["pitch_frames"],
+        "pause_short_ms_mean": feat["pause_short_ms_mean"],
+        "pause_long_ms_mean": feat["pause_long_ms_mean"],
+        "pauses": len(job.pause_events), "measured": len(errors),
+        "max_error_ms": round(max(errors), 2) if errors else None, "converged": converged(job),
+    }
+
+
+def compare_replays(paths, report_dir):
+    """Đo lại cả hai WAV trên cùng cấu hình, tách biệt với bảng tổng hợp lịch sử."""
+    from schemas import Job
+
+    stats = reference_stats()
+    rows, seen = [], set()
+    for path in paths:
+        after = Job.load(str(path))
+        tag = after.replay_of
+        if not tag or not tag.startswith("demo_") or Path(tag).name != tag:
+            raise ValueError(f"{path} cần là JSON do demo_rhythm.py --replay tạo.")
+        before = Job.load(str(Path("outputs") / (tag + ".json")))
+        if before.job_id != tag or after.job_id != path.stem or not after.job_id.startswith("demo_"):
+            raise ValueError("Mã phiên không khớp tên file.")
+        fields = ("verified_text", "poem_type", "speaker_id", "speech_rate", "pitch_shift", "pause_targets")
+        digest = _voice_digest(before)
+        if (digest != _voice_digest(after) or any(getattr(before, k) != getattr(after, k) for k in fields)
+                or [e["kind"] for e in before.pause_events] != [e["kind"] for e in after.pause_events]):
+            raise ValueError(f"{tag} khác cấu hình, điểm nghỉ hoặc dữ liệu giọng.")
+        if digest in seen:
+            raise ValueError(f"Trùng cache trong tập so sánh ở {tag}.")
+        seen.add(digest)
+        a, b = _measure_job(before, stats), _measure_job(after, stats)
+        row = {"poem": Path(after.image_path).stem, "speaker": after.speaker_id,
+               "speech_rate": after.speech_rate, "pitch_shift": after.pitch_shift,
+               "gain": after.pitch_gain, "voice_sha256": digest}
+        for k in a:
+            row[k + "_before"], row[k + "_after"] = a[k], b[k]
+        row["delta_score"] = round(b["style_score"] - a["style_score"], 3)
+        rows.append(row)
+        print(f"{row['poem']} | Score {a['style_score']:.3f} -> {b['style_score']:.3f}"
+              f" | F0 std {a['pitch_hz_std']} -> {b['pitch_hz_std']} Hz"
+              f" | Nhịp {a['converged']} -> {b['converged']}", flush=True)
+    df = pd.DataFrame(rows)
+    report_dir.mkdir(parents=True, exist_ok=True)
+    out = report_dir / "paired_scores.csv"
+    df.to_csv(out, index=False, encoding="utf-8-sig")
+    print(f"Trung bình {len(df)} cặp | Score {df.style_score_before.mean():.4f}"
+          f" -> {df.style_score_after.mean():.4f} | Chênh lệch {df.delta_score.mean():+.4f}")
+    print(out.resolve())
+    return df
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--compare", nargs="+", type=Path, metavar="REPLAY.json",
+                        help="Đo từng bản demo --replay cùng WAV gốc.")
+    parser.add_argument("--report-dir", type=Path, help="Chọn thư mục lưu báo cáo.")
+    args = parser.parse_args()
+    if args.compare:
+        compare_replays(args.compare, args.report_dir or Path('outputs/benchmark_prosody'))
+        return
     print("=" * 65)
     print("  HỆ THỐNG ĐO ĐẠC VÀ PHÂN TÍCH ĐỊNH LƯỢNG ÂM THANH NCKH AGENTIC  ")
     print("=" * 65)
     df, stats = collect_benchmark_data()
-    df_main, _, fig_dir = export_reports_and_csv(df, stats)
+    df_main, _, fig_dir = export_reports_and_csv(df, stats, args.report_dir or Path('experiments'))
     generate_figures(df, stats, fig_dir)
     print("\n[HOÀN THÀNH TOÀN TRÌNH] Toàn bộ dữ liệu, bảng số liệu và hình ảnh đã được tạo thành công.")
 

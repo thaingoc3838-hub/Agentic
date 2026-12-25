@@ -9,6 +9,7 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.prompts import ChatPromptTemplate
 
 from agents.a6_eval import reference_stats
+from agents.intonation import MAX_GAIN
 from agents.prosody import BOUNDS, DEFAULT_PAUSES
 from schemas import Job, Status
 
@@ -85,6 +86,7 @@ def initial_plan(job: Job) -> Job:
 
     job.plan_params = job.pause_targets.copy()
     job.pause_offsets_ms = []
+    job.pitch_gain, job.pitch_center_hz, job.pitch_improved = 1.0, None, False
 
     # Phân tích cảm xúc nếu chưa có
     if not job.emotion and job.verified_text:
@@ -137,6 +139,19 @@ def next_offsets(job: Job, params: dict) -> list[float]:
     return offsets
 
 
+def next_pitch_gain(job: Job) -> float:
+    """Chỉ thử mở rộng F0 sau khi đã giữ được một bản đạt nhịp."""
+    pitch = job.eval_detail.get("pitch_hz_std", {})
+    std, target = pitch.get("value"), pitch.get("target")
+    if (not converged(job) or std is None or target is None or std <= 0
+            or pitch.get("frames", 0) < 25 or not pitch.get("median_hz")
+            or not pitch.get("span_st") or target - std <= 8.0):
+        return job.pitch_gain
+    # Tăng từ từ. Dừng khi đã đủ gần mục tiêu hoặc chạm biên an toàn.
+    step = min(0.3, 0.5 * (target - std) / std)
+    return round(min(MAX_GAIN, job.pitch_gain + step), 3)
+
+
 def stop_reason(job: Job, max_retries: int | None) -> str | None:
     if not job.pause_events:
         return "no_pauses"
@@ -144,6 +159,8 @@ def stop_reason(job: Job, max_retries: int | None) -> str | None:
             or any(d.get("delta") is None for d in job.rhythm_detail.values())):
         return "missing_measurement"
     if converged(job):
+        if (max_retries is None or job.retries < max_retries) and next_pitch_gain(job) > job.pitch_gain:
+            return None
         return "converged"
     if max_retries is not None and job.retries >= max_retries:
         return "max_retries"
@@ -156,6 +173,12 @@ def stop_reason(job: Job, max_retries: int | None) -> str | None:
 
 
 def revise(job: Job) -> Job:
+    gain = next_pitch_gain(job)
+    if gain > job.pitch_gain:
+        if job.pitch_center_hz is None:
+            job.pitch_center_hz = job.eval_detail["pitch_hz_std"]["median_hz"]
+        job.pitch_gain = gain
+        return job
     params = next_params(job)
     job.pause_offsets_ms = next_offsets(job, params)
     job.plan_params = params

@@ -1,5 +1,6 @@
 opencv-python
 librosa
+praat-parselmouth>=0.4.4,<0.5
 pydub
 jiwer
 pydantic>=2

@@ -60,6 +60,18 @@ def plan_phrases(text: str, poem_type: str, even_rhythm: bool = True) -> list[tu
     return plan
 
 
+def audible_edges(voice: np.ndarray, sr: int):
+    """Biên hoạt động theo RMS từng khung 5 ms, ngưỡng -36 dB theo đỉnh của cụm."""
+    frame = max(1, round(sr * 0.005))
+    padded = np.pad(voice, (0, (-len(voice)) % frame))
+    rms = np.sqrt(np.mean(padded.reshape(-1, frame) ** 2, axis=1))
+    peak = float(rms.max(initial=0))
+    if not np.isfinite(peak) or peak < 1e-5:
+        return None
+    indices = np.flatnonzero(rms >= peak * 10 ** (-36 / 20))
+    return int(indices[0]) * frame, min(len(voice), (int(indices[-1]) + 1) * frame)
+
+
 def trim_voice(samples: np.ndarray) -> np.ndarray:
     audio = np.asarray(samples, dtype=np.float32).reshape(-1)
     if not audio.size or not np.isfinite(audio).all():

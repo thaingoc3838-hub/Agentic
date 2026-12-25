@@ -249,7 +249,12 @@ def _execute_synth_eval(req: SynthEvalRequest, forced_job_id: Optional[str] = No
             previous.rhythm_detail = previous.round_history[-1]["rhythm_detail"]
             previous.pause_events = previous.round_history[-1]["pause_events"]
             previous.pause_offsets_ms = previous.round_history[-1].get("pause_offsets_ms", [])
+            last = previous.round_history[-1]
+            previous.eval_detail = last["eval_detail"]
+            previous.pitch_gain = last.get("pitch_gain", 1.0)
+            previous.pitch_center_hz = last.get("pitch_center_hz")
             a4_planner.revise(previous)
+            job.pitch_gain, job.pitch_center_hz = previous.pitch_gain, previous.pitch_center_hz
             job.plan_params = previous.plan_params
             job.pause_offsets_ms = previous.pause_offsets_ms
     for key, bounds in BOUNDS.items():
@@ -286,6 +291,10 @@ def _execute_synth_eval(req: SynthEvalRequest, forced_job_id: Optional[str] = No
         "stop_reason": job.stop_reason,
         "should_retry": job.stop_reason is None,
         "last_style_score": last_score,
+        "pitch_gain": job.pitch_gain,
+        "pitch_improved": job.pitch_improved,
+        "selected_pitch_hz_std": job.eval_detail.get("pitch_hz_std", {}).get("value"),
+        "last_pitch_gain": job.round_history[-1]["pitch_gain"],
         "best_round": job.best_round,
         "best_style_round": job.best_style_round,
         "rhythm_detail": last_detail,

@@ -1,4 +1,4 @@
-"""Tổng hợp giọng một lần cho mỗi kịch bản. Các vòng chỉnh nhịp chỉ ghép lại WAV."""
+"""Tổng hợp giọng một lần cho mỗi kịch bản. Chỉnh đường F0 từ cache, sau đó mới ghép nhịp."""
 import hashlib
 import json
 import os
@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 import soundfile as sf
 
+from agents.intonation import expand_contour
 from agents.prosody import DEFAULT_PAUSES, SR, assemble, plan_phrases, trim_voice
 from schemas import Job, Status
 
@@ -83,6 +84,8 @@ def run(job: Job) -> Job:
         folder = run_dir(job)
         folder.mkdir(parents=True, exist_ok=True)
         voices = _voices(job, plan, folder)
+        if job.pitch_gain > 1.0:
+            voices = [expand_contour(v, job.pitch_center_hz, job.pitch_gain) for v in voices]
         audio, job.pause_events = assemble(voices, plan, {**DEFAULT_PAUSES, **job.plan_params},
                                            job.pause_offsets_ms)
         out = folder / f"round_{job.retries + 1:02d}.wav"

@@ -100,6 +100,9 @@ def node_a6_eval(job: Job) -> Job:
     if job.status != Status.FAILED:
         record_round(job, MAX_RETRIES)
         print(f"[A6] Điểm phong cách {job.style_score} | {job.stop_reason or 'retry'}", flush=True)
+        pitch = job.eval_detail.get("pitch_hz_std", {})
+        print(f"    F0 std: {pitch.get('value')} Hz | P90–P10: {pitch.get('span_st')} st "
+              f"| Hệ số: {job.pitch_gain} | Đạt nhịp: {job.converged}", flush=True)
         for key, item in job.rhythm_detail.items():
             print(f"    {key}: {item['value']} ms, lệch {item['delta']} ms", flush=True)
     job.save()
@@ -108,7 +111,7 @@ def node_a6_eval(job: Job) -> Job:
 
 def node_a4_revise(job: Job) -> Job:
     job.retries += 1
-    print(f"[A4 Planner] Điều chỉnh lại tham số ngắt nghỉ (Lần thử {job.retries}/{MAX_RETRIES})...", flush=True)
+    print(f"[A4 Planner] Điều chỉnh nhịp hoặc biên độ ngữ điệu (Lần thử {job.retries}/{MAX_RETRIES})...", flush=True)
     job = a4_planner.revise(job)
     job.save()
     return job

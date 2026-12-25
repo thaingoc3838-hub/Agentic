@@ -45,7 +45,17 @@ A4 dùng sai lệch trung bình của mỗi loại và phần bù ở từng v�
 - `max_retries` nghĩa là hết lượt. `at_bounds` nghĩa là các tham số không thể điều chỉnh thêm.
 - `FAILED` phân biệt lỗi thực thi với lý do dừng chỉnh nhịp. `DONE` có nghĩa đã hoàn tất xuất kết quả, kể cả khi chưa hội tụ.
 
-Bản chọn ưu tiên hội tụ, đủ số đo, độ lệch tuyệt đối lớn nhất ở từng vị trí thấp nhất rồi mới xét điểm phong cách khi bằng nhau. `style_score` giữ công thức cũ để đối chiếu với thí nghiệm trước, gồm nghỉ ngắn, nghỉ dài và độ biến thiên F0. Nó không phải điểm nghe của con người. Điểm có thể giảm dù sai số nhịp giảm. Trường best_style_round đánh dấu vòng có điểm phong cách cao nhất để nghe đối chiếu với bản chọn.
+### Cách chọn bản thu khi đã đạt nhịp
+
+A4 giữ lại bản đạt nhịp đầu tiên có `pitch_gain = 1` làm đối chứng. Nếu còn lượt, có ít nhất 25 khung F0 hữu thanh và độ lệch chuẩn F0 thấp hơn đích trên 8 Hz, A4 thử tăng độ tương phản của đường cao độ. Mỗi bước tăng tối đa 0,3, hệ số tối đa là 1,6. Tùy số lần phải sửa nhịp, có thể hết lượt trước khi thử ngữ điệu.
+
+A5 dùng Praat PSOLA trên các cụm gốc của VieNeu sau chỉnh tốc độ và tông. Hệ số này điều khiển mức mở rộng quanh trung vị F0 của giọng đang đọc. Mỗi khung chỉ được dịch tối đa 2,5 bán âm. A5 giữ cụm gốc nếu thiếu dữ liệu cao độ hoặc biên tiếng dịch quá 5 ms. Mỗi lần thử lấy lại cụm từ cache, tránh chỉnh chồng nhiều lần. Cài `praat-parselmouth` vào `venv` theo `requirements.txt`.
+
+A6 đo lại WAV. `converged` chỉ báo nhịp trong dung sai. Để đánh dấu `pitch_improved`, khoảng cách từ độ lệch chuẩn F0 tới đích phải giảm ít nhất 0,5 Hz, khoảng P90–P10 phải rộng thêm ít nhất 0,2 bán âm, trung vị lệch tối đa 1,5 bán âm và số khung hữu thanh còn ít nhất 90% so với đối chứng. Đây là các ngưỡng kỹ thuật thử nghiệm. Cần nghe để đánh giá độ tự nhiên và thanh điệu tiếng Việt.
+
+Chỉ nhận bản chỉnh cao độ khi đạt nhịp, cải thiện F0, có cùng các chỉ số đo được và điểm phong cách không giảm so với đối chứng. Trong số đó, ưu tiên điểm phong cách cao hơn rồi tới điểm F0 và hệ số nhỏ hơn. Nếu không có bản phù hợp, giữ bản đạt nhịp gốc. Khi không vòng nào đạt nhịp, ưu tiên đủ phép đo và sai lệch lớn nhất thấp hơn. `best_style_round` ghi lại vòng có điểm cao nhất kể cả khi nhịp chưa đạt.
+
+Công thức `style_score` vẫn dùng thời gian nghỉ ngắn, nghỉ dài và độ lệch chuẩn F0. Ghi nhận độ rộng F0, số khung và trung vị chỉ để bảo vệ chất lượng khi chọn bản. Điểm phong cách không phản ánh đầy đủ chất lượng nghe.
 
 ## Tệp đầu ra
 
@@ -56,11 +66,32 @@ Bản chọn ưu tiên hội tụ, đủ số đo, độ lệch tuyệt đối l
 
 ## Dify
 
-Mỗi lần gọi tổng hợp thực hiện một vòng. Giữ nguyên `job_id`, tăng `retries` thêm một và truyền lại thông số từ `next_params` khi `should_retry` là true. Nếu chỉ truyền hai trường dòng và khổ như trước, máy chủ khôi phục các trường khác từ vòng liền trước của cùng phiên. Điểm lượt vừa đo nằm ở `last_style_score`, điểm bản chọn ở `style_score`. WAV tải về ứng với `best_round`. Kiểm tra `stop_reason` và `converged` riêng biệt.
+Mỗi lần gọi tổng hợp thực hiện một vòng. Giữ nguyên `job_id`, tăng `retries` thêm một và truyền lại thông số từ `next_params` khi `should_retry` là true. Nếu chỉ truyền hai trường dòng và khổ như trước, máy chủ khôi phục các trường khác từ vòng liền trước của cùng phiên. Điểm lượt vừa đo nằm ở `last_style_score`, điểm bản chọn ở `style_score`. WAV tải về ứng với `best_round`. Nhịp có thể đã đạt trong khi `should_retry` vẫn là `true` để thử ngữ điệu. Dùng `should_retry` để điều khiển vòng lặp. Xem `pitch_improved` và `selected_pitch_hz_std` cho bản được chọn.
 
 Nếu dùng `/api/preprocess-url`, đặt `DIFY_IMAGE_HOSTS` trong môi trường bằng các tên máy chủ ảnh tin cậy, phân cách bởi dấu phẩy, không gồm giao thức hay đường dẫn. API không tự đi theo chuyển hướng. Tải ảnh trực tiếp qua `/api/preprocess` không cần danh sách này. Giới hạn mỗi ảnh là 16 MiB.
 
 Khi có `DIFY_API_KEY`, mọi đường dẫn trừ `/health` yêu cầu tiêu đề `X-API-Key` tương ứng, kể cả đường dẫn âm thanh. Khi không có khóa, API vẫn cho phép truy cập cục bộ không xác thực. Trước khi mở tunnel, cấu hình khóa ở cả hai đầu và kiểm tra quyền truy cập. Không chia sẻ tệp bí mật, URL nội bộ hoặc tệp giọng riêng tư.
+
+## Đo trước và sau bằng cùng cụm VieNeu
+
+Chạy lại bản cũ với `demo_rhythm.py --replay` và đúng các tùy chọn ban đầu. Truyền JSON **mới** cho `--compare`. Ví dụ PowerShell chạy từ thư mục dự án, thay đường dẫn ở dòng thứ hai bằng JSON của bản đối chứng đang có trên máy.
+
+```powershell
+$py = ".\venv\Scripts\python.exe"
+$old = "outputs\demo_tho01_b508527896.json"
+& $py -X utf8 demo_rhythm.py data/ground_truth/tho01.txt --speaker A --rate 0.96 --pitch -0.3 --replay $old
+if ($LASTEXITCODE -ne 0) { throw "Không tạo được bản replay." }
+$replay = Get-ChildItem -Path "outputs\demo_tho01_*.json" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+& $py -X utf8 benchmark_audio.py --compare $replay.FullName --report-dir outputs/kiem_tra
+```
+
+Mỗi JSON phải có `replay_of`. Chương trình kiểm tra cấu hình, các điểm nghỉ và mã SHA-256 của cache, đo lại cả hai WAV và ghi `paired_scores.csv`. Có thể truyền nhiều đường dẫn JSON sau `--compare`. Mỗi bộ cụm giọng chỉ dùng một lần trong một bảng. Để quét toàn bộ kho WAV và lưu báo cáo ở nơi khác, dùng lệnh sau.
+
+```powershell
+& $py -X utf8 benchmark_audio.py --report-dir outputs/kiem_tra/toan_bo
+```
+
+Bảng tổng hợp toàn kho xếp tên `demo_*.wav` vào nhóm `Other`. Dùng bảng ghép cặp để đánh giá thay đổi vòng lặp trên cùng đầu vào.
 
 ## Đánh giá chất lượng
 

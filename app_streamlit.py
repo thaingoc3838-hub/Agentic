@@ -419,7 +419,9 @@ with tab1:
                               "pause_couplet_ms": "Cặp lục bát", "pause_stanza_ms": "Khổ"}
                     rows = [{"Vòng": r["round"], "Loại nghỉ": labels.get(k, k), "Số lần": d["count"],
                              "Mục tiêu (ms)": d["target"], "Đo (ms)": d["value"], "Lệch (ms)": d["delta"],
-                             "Lệch lớn nhất (ms)": d["max_abs_error"], "Điểm A6": r["style_score"]}
+                             "Lệch lớn nhất (ms)": d["max_abs_error"], "Điểm A6": r["style_score"],
+                             "Hệ số ngữ điệu": r.get("pitch_gain", 1.0),
+                             "Độ lệch chuẩn F0 (Hz)": r["eval_detail"].get("pitch_hz_std", {}).get("value")}
                             for r in job.round_history for k, d in r["rhythm_detail"].items()]
                     if rows:
                         st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")

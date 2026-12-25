@@ -225,6 +225,32 @@ class FlowTest(unittest.TestCase):
         self.assertTrue(last["converged"])
         self.assertEqual(self.fake_engines[2].call_count, 1)
 
+    def test_dify_pitch_retries_resume_last_trial_even_after_fallback(self):
+        req = dify_api.SynthEvalRequest(verified_text=POEM, pitch_shift=0, speech_rate=1)
+
+        def evaluation(score, std, span):
+            return score, {"pitch_hz_std": {"value": std, "target": 83.5, "score": score,
+                                            "median_hz": 200, "frames": 80, "span_st": span}}
+
+        self.fake_engines[1].side_effect = [
+            evaluation(0.45, 22, 7), evaluation(0.4, 22, 7),
+            evaluation(0.38, 26, 8), evaluation(0.41, 28, 9),
+        ]
+        rounds = []
+        with patch.dict(os.environ, {"MAX_STYLE_RETRIES": "3"}):
+            for i in range(4):
+                req.retries = i
+                result = dify_api._execute_synth_eval(req)
+                req.job_id = result["job_id"]
+                rounds.append(result)
+        self.assertEqual([r["last_pitch_gain"] for r in rounds], [1, 1, 1.3, 1.6])
+        self.assertEqual([r["should_retry"] for r in rounds], [True, True, True, False])
+        self.assertTrue(rounds[1]["converged"])
+        self.assertEqual(rounds[2]["best_round"], 2)
+        self.assertEqual(rounds[3]["best_round"], 4)
+        self.assertTrue(rounds[3]["pitch_improved"])
+        self.assertEqual(self.fake_engines[2].call_count, 1)
+
     def test_no_fake_halt_for_one_phrase(self):
         j = self.sample()
         j.verified_text = "Một cụm duy nhất"

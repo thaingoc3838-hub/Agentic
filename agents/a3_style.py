@@ -49,6 +49,10 @@ def analyze_file(path: str) -> dict:
         "n_short_pauses": len(short_pauses),
         "n_long_pauses": len(long_pauses),
         "pitch_hz_mean": round(float(np.mean(f0)), 1) if len(f0) else None,
+        "pitch_median_hz": round(float(np.median(f0)), 2) if len(f0) else None,
+        "pitch_span_st": (round(float(12 * np.log2(np.percentile(f0, 90) /
+                                                     np.percentile(f0, 10))), 2) if len(f0) else None),
+        "pitch_frames": len(f0),
         "pitch_hz_std": round(float(np.std(f0)), 1) if len(f0) else None,
         "energy_db_mean": round(float(np.mean(db[db > db.max() - 40])), 1),
     }

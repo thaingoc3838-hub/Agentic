@@ -98,6 +98,9 @@ class Job(BaseModel):
     # Chỉ tiêu theo vị trí trong văn bản, tách khỏi điểm phong cách toàn bài.
     pause_targets: dict[str, float] = Field(default_factory=dict)
     pause_offsets_ms: list[float] = Field(default_factory=list)
+    pitch_gain: float = Field(default=1.0, ge=1.0, le=1.6)
+    pitch_center_hz: Optional[float] = None
+    pitch_improved: bool = False
     best_style_round: Optional[int] = None
     pause_events: list[dict] = Field(default_factory=list)
     rhythm_detail: dict[str, dict] = Field(default_factory=dict)
