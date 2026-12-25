@@ -1,19 +1,27 @@
+# Môi trường Python
 venv/
-.env
-token.json
-credentials.json
-__pycache__/
-outputs/
-data/style_refs/*.mp3
-cache/
 venv_tts/
-data/ref/
-outputs/credentials.json
-*.wav
+
+# Biến môi trường và thông tin xác thực
+.env
 .env.*
 !.env.example
+credentials.json
+token.json
+
+# Tệp biên dịch và bộ nhớ đệm
+__pycache__/
+*.py[cod]
 .pytest_cache/
 .ruff_cache/
-*.py[cod]
-logs/
+cache/
+
+# Giọng tham chiếu và dữ liệu âm thanh
+data/ref/
+data/style_refs/*.mp3
+*.wav
 *.npz
+
+# Kết quả và nhật ký
+outputs/
+logs/
