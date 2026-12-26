@@ -1,31 +1,28 @@
 """main.py - Điểm khởi chạy pipeline Multi-Agent xử lý và trình diễn thơ Việt."""
+import argparse
 import sys
-from pathlib import Path
 from dotenv import load_dotenv
 
 # Luôn load biến môi trường đầu tiên để bật LangSmith Tracing
 load_dotenv()
 
-from schemas import Status
+from schemas import DEFAULT_SOFTNESS, Status
 from workflow import run_pipeline
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        print("Sử dụng: python main.py <đường_dẫn_ảnh> [speaker_id: A hoặc B] [--interactive] [--local] [--keep-internal-pauses]")
-        print("Ví dụ  : python main.py data/samples/tho01.png A")
-        print("Ví dụ  : python main.py data/samples/tho01.png A --interactive")
-        sys.exit(1)
-
-    img = sys.argv[1]
-    spk = "A"
-    interactive = False
-
-    for arg in sys.argv[2:]:
-        if arg in ("--interactive", "-i"):
-            interactive = True
-        elif arg in ("A", "B"):
-            spk = arg
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("image", help="Đường dẫn ảnh bài thơ")
+    parser.add_argument("speaker", nargs="?", choices=("A", "B"), default="A")
+    parser.add_argument("--interactive", "-i", action="store_true")
+    parser.add_argument("--local", action="store_true")
+    parser.add_argument("--keep-internal-pauses", action="store_true")
+    parser.add_argument("--softness", type=float, default=DEFAULT_SOFTNESS,
+                        help="Làm mềm tiếng cao có lực mạnh từ 0 (tắt) tới 1.")
+    args = parser.parse_intermixed_args()
+    if not 0 <= args.softness <= 1:
+        parser.error("--softness phải từ 0 đến 1.")
+    img, spk, interactive = args.image, args.speaker, args.interactive
 
     print("=" * 60)
     print(" BẮT ĐẦU PIPELINE MULTI-AGENT (LANGGRAPH + LANGCHAIN)")
@@ -34,8 +31,8 @@ if __name__ == "__main__":
     print(f" Human-in-the-Loop: {'BẬT (sẽ dừng duyệt bài thơ)' if interactive else 'TẮT (tự động 100%)'}")
     print("=" * 60)
 
-    job = run_pipeline(img, spk, interactive=interactive, upload_drive="--local" not in sys.argv[2:],
-                       keep_internal_pauses="--keep-internal-pauses" in sys.argv[2:])
+    job = run_pipeline(img, spk, interactive=interactive, upload_drive=not args.local,
+                       keep_internal_pauses=args.keep_internal_pauses, softness=args.softness)
 
     print("\n" + "=" * 60)
     print(" KẾT QUẢ THỰC THI PIPELINE")
@@ -49,6 +46,7 @@ if __name__ == "__main__":
     print(f" Kết thúc vòng lặp: {job.stop_reason} | Đạt dung sai: {job.converged} | Bản chọn: {job.best_round}")
     print(f" Điểm phong cách : {job.style_score}")
     if job.best_round is not None:
+        print(f" Độ mềm {job.softness:g} · Đã chỉnh lực {len(job.softness_edits)}/{len(job.phrase_plan)} cụm.")
         print(f" Đã rút ngắn {len(job.internal_pause_edits)} khoảng lặng trong cụm. "
               f"Còn {len(job.internal_gaps)} khoảng từ 250 ms cần nghe lại.")
     print(f" File audio sinh : {job.audio_path}")

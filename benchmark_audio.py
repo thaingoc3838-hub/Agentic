@@ -24,7 +24,7 @@ PAIR_FIELDS = ("verified_text", "poem_type", "speaker_id", "speech_rate", "pitch
 PAIR_METRICS = ("file", "round", "style_score", "pitch_hz_std", "pitch_span_st", "pitch_median_hz",
                 "pitch_frames", "pause_short_ms_mean", "pause_long_ms_mean", "pauses", "measured",
                 "max_error_ms", "converged", "internal_gap_count", "internal_gap_ms",
-                "internal_gap_max_ms", "duration_s")
+                "internal_gap_max_ms", "duration_s", "softness", "softened_phrases")
 
 
 def read_metadata(wav):
@@ -118,7 +118,8 @@ def _measure_wav(wav, meta, cat, stats):
                speaker=meta.get("speaker_id"), speech_rate=meta.get("speech_rate"),
                pitch_shift=meta.get("pitch_shift"), gain=meta.get("pitch_gain"),
                round=meta.get("best_round"), poem_type=meta.get("poem_type"),
-               emotion=meta.get("emotion"), replay_of=meta.get("replay_of"))
+               emotion=meta.get("emotion"), replay_of=meta.get("replay_of"),
+               softness=meta.get("softness", 0), softened_phrases=len(meta.get("softness_edits") or []))
     single = (isinstance(meta.get("phrase_plan"), list) and len(meta["phrase_plan"]) == 1
               and meta.get("pause_events") == [])
     if cat in (RHYTHM, PITCH, FULL) and (meta.get("pause_events") or single):

@@ -6,7 +6,11 @@ from uuid import uuid4
 
 
 def main():
+    from schemas import DEFAULT_SOFTNESS
+
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--softness", type=float, default=DEFAULT_SOFTNESS,
+                        help="Làm mềm tiếng cao có lực mạnh từ 0 (tắt) tới 1.")
     parser.add_argument("text_file", nargs="?", type=Path, default=Path("data/ground_truth/tho01.txt"))
     parser.add_argument("--speaker", choices=("A", "B"), default="A")
     parser.add_argument("--rate", type=float, default=1.0)
@@ -15,6 +19,8 @@ def main():
     parser.add_argument("--keep-internal-pauses", action="store_true",
                         help="Chỉ đo, giữ nguyên các khoảng lặng trong cụm VieNeu.")
     args = parser.parse_args()
+    if not 0 <= args.softness <= 1:
+        parser.error("--softness phải từ 0 đến 1.")
     os.environ.update(PYTHON_DOTENV_DISABLED="1", HF_HUB_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1",
                       LANGSMITH_TRACING="false", LANGCHAIN_TRACING_V2="false", LANGCHAIN_TRACING="false")
     from agents import a2_verifier
@@ -24,7 +30,8 @@ def main():
     job = Job(job_id=f"demo_{args.text_file.stem}_{uuid4().hex[:10]}",
               image_path=str(args.text_file), speaker_id=args.speaker, upload_drive=False,
               raw_text=args.text_file.read_text(encoding="utf-8-sig"), emotion="Thiết lập ngoại tuyến",
-              speech_rate=args.rate, pitch_shift=args.pitch, keep_internal_pauses=args.keep_internal_pauses)
+              speech_rate=args.rate, pitch_shift=args.pitch, softness=args.softness,
+              keep_internal_pauses=args.keep_internal_pauses)
     a2_verifier.run(job, use_llm=False)
     if args.replay:
         from shutil import copyfile
@@ -55,6 +62,7 @@ def main():
     print(f"Lý do dừng: {job.stop_reason} | Chọn vòng {job.best_round}/{job.eval_rounds}")
     print(f"Đã rút ngắn {len(job.internal_pause_edits)} khoảng lặng trong cụm. "
           f"Còn {len(job.internal_gaps)} khoảng từ 250 ms cần nghe lại.")
+    print(f"Độ mềm {job.softness:g} · Đã chỉnh lực {len(job.softness_edits)}/{len(job.phrase_plan)} cụm.")
     print(Path(job.audio_path).resolve())
     print(Path("outputs", f"{job.job_id}.json").resolve())
 

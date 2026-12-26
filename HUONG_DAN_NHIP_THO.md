@@ -21,6 +21,34 @@ Các lệnh tương ứng chạy từ thư mục gốc dự án trong PowerShell
 
 Dự án dùng hai môi trường độc lập. `requirements.txt` dành cho `venv`, `requirements-tts.txt` dành cho `venv_tts`. CLI xử lý ảnh có thêm tùy chọn `--local` để bỏ qua Drive. Tùy chọn này vẫn cho phép OCR và phân tích cảm xúc gọi Gemini. Để thử hoàn toàn ngoại tuyến hãy dùng `demo_rhythm.py`.
 
+## Làm mềm những tiếng cao nghe gắt
+
+A5 đo cao độ và mức âm của các khung có giọng trong cùng bản đọc. Khi một tiếng vừa cao vừa lớn so với mốc này, A5 giảm lực theo từng đoạn ngắn. Khi dải 2,2–5,5 kHz nổi bật, A5 giảm thêm độ chói ở dải đó. Phần bật hơi liền trước tiếng cao cũng được kiểm tra trong tối đa 150 ms. Khi thiếu dữ liệu cao độ, A5 giữ nguyên cụm. Bước này không dịch tông, không kéo giãn âm và không chỉnh lại mô hình VieNeu.
+
+`--softness` nhận số từ 0 đến 1. Mặc định 0.65, có thể thử 0.4 để giữ lực nhấn nhiều hơn hoặc 0.85 nếu tiếng cao còn gắt. Đặt 0 để tắt. Ở mức mặc định, biên độ giảm tối đa khoảng 3,58 dB trên toàn dải và thêm khoảng 2,28 dB riêng ở dải chói. Đây là tham số thử nghiệm. Nên nghe so sánh ở cùng mức âm lượng.
+
+### Sửa một WAV đã có
+
+Chạy trong PowerShell tại thư mục dự án. Chọn bản WAV thành phẩm mono 48 kHz và giữ tệp JSON cùng tên cạnh WAV. Mỗi lần chạy tạo một bản mới trong thư mục con `softness` cạnh bản gốc. Ví dụ trên máy có bản lục bát dùng để thử nghiệm.
+
+```powershell
+.\venv\Scripts\python.exe -X utf8 -m agents.softness "outputs\demo_kiemtra_lucbat_2cb7b2cdf8.wav" --softness 0.65
+```
+
+Lệnh giữ nguyên độ dài và các mẫu âm thanh trong khoảng nghỉ đã ghép. Khi thử mức khác, luôn chọn lại bản gốc để tránh chỉnh chồng. Nếu WAV đã được xử lý ở một mức trước đó, dùng tùy chọn phát lại cache bên dưới để thay đổi mức làm mềm từ cụm giọng ban đầu.
+
+### Chạy toàn bộ vòng A4–A5–A6
+
+```powershell
+.\venv\Scripts\python.exe -X utf8 demo_rhythm.py data/ground_truth/tho02.txt --speaker A --rate 0.96 --pitch -0.3 --softness 0.65
+```
+
+Dùng `--replay` với JSON của bản gốc để chạy lại đúng cache thay vì sinh giọng mới. A6 đo lại sau khi A5 làm mềm. Biên có tiếng phụ thuộc vào mức âm đo được nên A4 có thể thay đổi độ dài khoảng nghỉ hoặc chọn vòng cao độ khác. Khi tái hiện các thử nghiệm trước khi có bước làm mềm, truyền `--softness 0`.
+
+- Trong Streamlit, chỉnh **Độ mềm của tiếng cao** trước khi tổng hợp. Khi chạy từ ảnh, `main.py` nhận cùng tùy chọn `--softness`.
+- Với Dify, gửi trường số `softness` và giữ cùng giá trị ở mọi lần gọi của một phiên.
+- `softness_edits` trong JSON ghi số thứ tự cụm từ 1, độ giảm lực tối đa `level_db` và độ giảm thêm tối đa ở dải chói `presence_db`. Hai mức này có thể đạt cực đại tại các thời điểm khác nhau. Chúng mô tả mức điều chỉnh, không phải đánh giá của người nghe.
+
 ## Cách đọc kết quả
 
 A4 lập và lưu `phrase_plan` từ văn bản đã duyệt. Ưu tiên dấu phẩy, chấm phẩy, hai chấm hoặc dấu ` / ` có khoảng trắng hai bên. Nếu chưa có chỗ ngắt, lục bát thử nhịp 3–3 và 4–4, thất ngôn thử 4–3. A4 thử một số nhịp khác khi có nguy cơ tách tên riêng, số từ với danh từ hoặc từ ghép trong danh sách. Nếu không có vị trí phù hợp, A4 giữ cả dòng. Thơ tự do giữ nhịp theo dấu ngắt và xuống dòng. Lục bát có nghỉ cuối cặp. Chỉ hiệu chỉnh nghỉ khổ khi có dòng trống giữa khổ.

@@ -158,7 +158,9 @@ class FlowTest(unittest.TestCase):
                    emotion="Đã chọn", upload_drive=False)
 
     def test_web_loop_and_cache(self):
-        result = workflow.resume_pipeline_after_review(self.sample())
+        job = self.sample()
+        job.softness = 0.35
+        result = workflow.resume_pipeline_after_review(job)
         self.assertEqual(result.status, Status.DONE, result.errors)
         self.assertEqual(result.stop_reason, "converged")
         self.assertTrue(result.converged)
@@ -171,6 +173,7 @@ class FlowTest(unittest.TestCase):
         self.assertTrue(all(Path(r["audio_path"]).exists() for r in result.round_history))
         self.assertEqual(Job.load("outputs/integration.json").best_round, 2)
         rerun = workflow.resume_pipeline_after_review(result)
+        self.assertEqual(rerun.softness, 0.35)
         self.assertNotEqual(result.job_id, rerun.job_id)
         self.assertEqual(rerun.eval_rounds, 2)
 
@@ -215,12 +218,14 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(j.rhythm_detail["pause_line_ms"]["delta"], 45)
 
     def test_dify_previous_controls(self):
-        req = dify_api.SynthEvalRequest(verified_text=POEM, pitch_shift=0, speech_rate=1)
+        req = dify_api.SynthEvalRequest(verified_text=POEM, pitch_shift=0, speech_rate=1, softness=0)
         first = dify_api._execute_synth_eval(req)
         self.assertTrue(first["should_retry"])
         self.assertIn("next_pause_couplet_ms", first)
         req.job_id, req.retries = first["job_id"], 1
         last = dify_api._execute_synth_eval(req)
+        self.assertEqual(last["softness"], 0)
+        self.assertEqual(last["softness_edits"], [])
         self.assertEqual(last["used_params"], first["next_params"])
         self.assertTrue(last["converged"])
         self.assertEqual(self.fake_engines[2].call_count, 1)

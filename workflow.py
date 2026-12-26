@@ -24,7 +24,7 @@ from langgraph.graph import StateGraph, START, END
 
 from agents import a1_vision, a2_verifier, a4_planner, a5_run, a6_eval, a7_drive
 from agents.feedback import publish_best, record_round
-from schemas import Job, Status
+from schemas import DEFAULT_SOFTNESS, Job, Status
 
 MAX_RETRIES = max(0, int(os.getenv("MAX_STYLE_RETRIES", "3")))
 
@@ -186,11 +186,11 @@ def _new_id(image_path: str) -> str:
 
 def run_pipeline(image_path: str, speaker: str = "A", custom_ref_audio: str = None,
                  interactive: bool = False, upload_drive: bool = True,
-                 keep_internal_pauses: bool = False) -> Job:
+                 keep_internal_pauses: bool = False, softness: float = DEFAULT_SOFTNESS) -> Job:
     return _invoke(app_workflow, Job(
         job_id=_new_id(image_path), image_path=image_path, speaker_id=speaker,
         custom_ref_audio=custom_ref_audio, interactive=interactive, upload_drive=upload_drive,
-        keep_internal_pauses=keep_internal_pauses,
+        keep_internal_pauses=keep_internal_pauses, softness=softness,
     ))
 
 
@@ -226,7 +226,7 @@ def resume_pipeline_after_review(job: Job, edited_text: str = None,
         job = Job(job_id=_new_id(job.image_path), **job.model_dump(include={
             "image_path", "speaker_id", "custom_ref_audio", "upload_drive", "preprocessed_path",
             "raw_text", "verified_text", "title", "uncertain_words", "ocr_confidence",
-            "emotion", "emotion_reasoning", "speech_rate", "pitch_shift", "keep_internal_pauses",
+            "emotion", "emotion_reasoning", "speech_rate", "pitch_shift", "keep_internal_pauses", "softness",
         }))
     if custom_ref_audio:
         job.custom_ref_audio = custom_ref_audio

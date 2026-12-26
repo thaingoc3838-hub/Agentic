@@ -371,6 +371,8 @@ with tab1:
                     custom_pitch = st.slider("Cao độ giọng ngâm (Pitch Shift):", -2.0, 2.0, min(2.0, max(-2.0, float(job.pitch_shift or 0.0))), 0.1)
 
                 st.markdown("---")
+                softness = st.slider("Độ mềm của tiếng cao", 0.0, 1.0, float(job.softness), 0.05,
+                                     help="Giảm lực và độ chói ở tiếng cao nổi bật. Chọn 0 để tắt.")
                 keep_internal_pauses = st.checkbox("Giữ nguyên khoảng lặng bên trong cụm VieNeu",
                                                    value=job.keep_internal_pauses)
                 missing_voice = speaker_id == "CUSTOM" and not custom_ref_path
@@ -384,6 +386,7 @@ with tab1:
                         job.custom_ref_audio = custom_ref_path
                         job.upload_drive = upload_drive
                         job.keep_internal_pauses = keep_internal_pauses
+                        job.softness = softness
                         final_job = resume_pipeline_after_review(
                             job,
                             edited_text=edited_poem,
@@ -418,6 +421,7 @@ with tab1:
                     message = f"{reasons.get(job.stop_reason, job.stop_reason)} · Chọn vòng {job.best_round}/{len(job.round_history)}"
                     (st.success if job.converged else st.warning)(message)
                     if job.phrase_plan:
+                        st.caption(f"Độ mềm {job.softness:g} · Đã chỉnh lực {len(job.softness_edits)}/{len(job.phrase_plan)} cụm.")
                         with st.expander("Điểm ngắt và khoảng lặng trong bản được chọn"):
                             st.write(" / ".join(text for text, _ in job.phrase_plan))
                             st.caption(f"Đã rút ngắn {len(job.internal_pause_edits)} khoảng lặng trong cụm. "

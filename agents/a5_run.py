@@ -12,6 +12,7 @@ import soundfile as sf
 from agents.continuity import prepare_phrases
 from agents.intonation import expand_contour
 from agents.prosody import DEFAULT_PAUSES, SR, assemble, plan_phrases, trim_voice
+from agents.softness import soften_phrases
 from schemas import Job, Status
 
 TTS_PYTHON = Path("venv_tts/Scripts/python.exe")
@@ -91,6 +92,8 @@ def run(job: Job) -> Job:
         job.internal_pause_edits = []
         if not job.keep_internal_pauses:
             voices, job.internal_pause_edits = prepare_phrases(voices, plan, SR)
+        # A6 đo lại biên trên bản đã chỉnh lực. Không ghi đè cache VieNeu.
+        voices, job.softness_edits = soften_phrases(voices, job.softness)
         audio, job.pause_events = assemble(voices, plan, {**DEFAULT_PAUSES, **job.plan_params},
                                            job.pause_offsets_ms)
         out = folder / f"round_{job.retries + 1:02d}.wav"

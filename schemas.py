@@ -8,6 +8,9 @@ from uuid import uuid4
 from pydantic import BaseModel, Field
 
 
+DEFAULT_SOFTNESS = 0.65
+
+
 class Status(str, Enum):
     """Trạng thái của job, đi theo thứ tự các bước."""
     NEW = "NEW"
@@ -104,6 +107,8 @@ class Job(BaseModel):
     best_style_round: Optional[int] = None
     phrase_plan: list[tuple[str, str]] = Field(default_factory=list)
     keep_internal_pauses: bool = False
+    softness: float = Field(default=DEFAULT_SOFTNESS, ge=0, le=1)
+    softness_edits: list[dict] = Field(default_factory=list)
     internal_pause_edits: list[dict] = Field(default_factory=list)
     internal_gaps: list[dict] = Field(default_factory=list)
     pause_events: list[dict] = Field(default_factory=list)

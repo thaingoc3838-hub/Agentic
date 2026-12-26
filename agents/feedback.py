@@ -14,7 +14,7 @@ def record_round(job: Job, max_retries: int | None) -> Job:
     # Tạo bản chụp độc lập, kể cả khi các bước sau cập nhật job tại chỗ.
     snapshot = job.model_dump(mode="json", include={
         "plan_params", "pause_offsets_ms", "audio_path", "style_score", "eval_detail", "rhythm_detail",
-        "internal_pause_edits", "internal_gaps",
+        "internal_pause_edits", "internal_gaps", "softness_edits",
         "pause_events", "converged", "stop_reason", "pitch_gain", "pitch_center_hz", "pitch_improved",
     })
     snapshot["round"] = job.retries + 1
@@ -77,6 +77,7 @@ def publish_best(job: Job) -> Job:
     job.pitch_improved = best.get("pitch_improved", False)
     job.internal_pause_edits = best.get("internal_pause_edits", [])
     job.internal_gaps = best.get("internal_gaps", [])
+    job.softness_edits = best.get("softness_edits", [])
     job.best_round = best["round"]
     job.converged = best["converged"]
     source = Path(best["audio_path"])
