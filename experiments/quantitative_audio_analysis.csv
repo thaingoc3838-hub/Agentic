@@ -1,73 +1,73 @@
-﻿file,category,duration_s,speech_ratio,pause_short_ms_mean,pause_long_ms_mean,n_short_pauses,n_long_pauses,pitch_hz_mean,pitch_hz_std,energy_db_mean,style_score,delta_pause_short,delta_pause_long,delta_pitch_std,poem_type,emotion
-01 Track 01.mp3,Reference Artist,95.7,0.935,464.0,,2,0,237.7,93.9,-21.6,0.356,104.0,,10.4,,
-02 Track 02.mp3,Reference Artist,297.5,0.936,325.0,2384.0,16,3,199.4,76.9,-19.9,0.622,-35.0,149.0,-6.6,,
-03 Track 03.mp3,Reference Artist,192.8,0.888,297.0,1918.0,13,5,260.8,86.2,-21.2,0.589,-63.0,-317.0,2.7,,
-04 Track 04.mp3,Reference Artist,296.8,0.905,375.0,2235.0,14,4,282.8,85.4,-19.4,0.845,15.0,0.0,1.9,,
-05 Track 05.mp3,Reference Artist,252.5,0.904,302.0,1858.0,17,4,252.5,88.4,-19.8,0.54,-58.0,-377.0,4.9,,
-06 Track 06.mp3,Reference Artist,332.7,0.923,306.0,1852.0,29,4,195.7,72.3,-20.4,0.476,-54.0,-383.0,-11.2,,
-07 Track 07.mp3,Reference Artist,257.7,0.914,364.0,1904.0,13,4,274.2,76.6,-21.3,0.689,4.0,-331.0,-6.9,,
-08 Track 08.mp3,Reference Artist,241.7,0.882,393.0,2540.0,14,5,246.6,69.4,-20.0,0.517,33.0,305.0,-14.1,,
-09 Track 09.mp3,Reference Artist,185.7,0.884,376.0,3518.0,14,2,253.1,87.7,-20.5,0.556,16.0,1283.0,4.2,,
-10 Track 10.mp3,Reference Artist,188.4,0.908,360.0,2957.0,8,3,206.7,81.6,-21.0,0.746,0.0,722.0,-1.9,,
-11 Track 11.mp3,Reference Artist,158.9,0.874,335.0,4133.0,12,2,253.6,84.1,-21.0,0.589,-25.0,1898.0,0.6,,
-12 Track 12.mp3,Reference Artist,245.3,0.898,338.0,2566.0,13,4,287.6,85.3,-19.4,0.694,-22.0,331.0,1.8,,
-13 Track 13.mp3,Reference Artist,203.5,0.903,307.0,1788.0,14,3,259.1,87.4,-21.2,0.55,-53.0,-447.0,3.9,,
-14 Track 14.mp3,Reference Artist,333.1,0.926,368.0,2327.0,12,5,219.4,84.6,-19.9,0.856,8.0,92.0,1.1,,
-20261001_115032_tho01.wav,Proposed Agentic,14.4,0.661,347.0,,13,0,107.0,24.7,-24.5,0.437,-13.0,,-58.8,that_ngon,N/A
-20261001_142937_tho01.wav,Proposed Agentic,13.8,0.676,395.0,,10,0,102.8,20.9,-24.8,0.323,35.0,,-62.6,that_ngon,N/A
-20261002_132350_tho01.wav,Proposed Agentic,14.0,0.66,441.0,,10,0,103.7,20.5,-24.0,0.222,81.0,,-63.0,that_ngon,N/A
-20261002_134505_tho02.wav,Proposed Agentic,55.2,0.598,529.0,1370.0,36,1,104.0,29.2,-24.2,0.235,169.0,-865.0,-54.3,luc_bat,N/A
-20261104_173626_tho02.wav,Proposed Agentic,44.8,0.696,297.0,,41,0,102.3,25.8,-25.1,0.255,-63.0,,-57.7,luc_bat,N/A
-20261104_180317_tho02.wav,Proposed Agentic,49.2,0.647,292.0,1018.0,34,6,104.5,27.4,-24.6,0.268,-68.0,-1217.0,-56.1,luc_bat,N/A
-20261104_182114_tho02.wav,Proposed Agentic,50.6,0.646,289.0,998.0,32,7,102.9,28.0,-25.3,0.264,-71.0,-1237.0,-55.5,luc_bat,N/A
-20261104_182500_tho02.wav,Proposed Agentic,54.1,0.606,319.0,2012.0,23,6,103.4,28.6,-24.8,0.443,-41.0,-223.0,-54.9,luc_bat,N/A
-20261104_211718_tho01.wav,Proposed Agentic,12.9,0.684,313.0,1207.0,8,1,99.4,18.3,-23.9,0.305,-47.0,-1028.0,-65.2,that_ngon,N/A
-20261104_213516_tho04.wav,Proposed Agentic,87.2,0.606,306.0,2087.0,44,9,105.9,26.8,-24.5,0.445,-54.0,-148.0,-56.7,tu_do,N/A
-20261104_215346_tho02.wav,Proposed Agentic,49.2,0.659,265.0,1300.0,30,6,102.8,26.1,-32.7,0.262,-95.0,-935.0,-57.4,luc_bat,"Trữ tình, tha thiết"
-20261104_220642_tho19.wav,Proposed Agentic,61.9,0.615,355.0,1170.0,31,10,105.9,27.2,-28.5,0.45,-5.0,-1065.0,-56.3,tu_do,"Trầm lắng, u hoài"
-20261104_222338_tho05.wav,Proposed Agentic,87.5,0.648,269.0,1165.0,58,11,109.0,28.9,-31.0,0.257,-91.0,-1070.0,-54.6,tu_do,"Trầm lắng, u hoài"
-20261104_225118_tho01.wav,Proposed Agentic,10.8,0.751,290.0,1161.0,4,1,282.6,66.0,-30.3,0.338,-70.0,-1074.0,-17.5,that_ngon,"Hào sảng, hào hùng"
-20261104_225354_tho01.wav,Proposed Agentic,11.2,0.757,237.0,1184.0,5,1,296.2,64.1,-29.9,0.293,-123.0,-1051.0,-19.4,that_ngon,"Hào sảng, hào hùng"
-20261106_103216_tho01.wav,Proposed Agentic,12.1,0.719,306.0,1068.0,6,1,116.9,29.3,-38.1,0.291,-54.0,-1167.0,-54.2,that_ngon,"Hào sảng, hào hùng"
-20261114_080445_tho04.wav,Proposed Agentic,94.3,0.604,320.0,2105.0,52,9,101.8,25.7,-32.2,0.476,-40.0,-130.0,-57.8,tu_do,"Trầm lắng, u hoài"
-20261128_002711_tho14.wav,Proposed Agentic,74.5,0.618,322.0,1254.0,35,13,126.1,13.9,-25.2,0.324,-38.0,-981.0,-69.6,luc_bat,"Trữ tình, tha thiết"
-20261128_004433_tho14.wav,Proposed Agentic,87.7,0.641,315.0,1231.0,48,11,103.4,26.9,-24.6,0.315,-45.0,-1004.0,-56.6,luc_bat,"Trữ tình, tha thiết"
-20261128_083726_tho14.wav,Proposed Agentic,91.0,0.643,327.0,1267.0,49,11,102.0,25.2,-31.6,0.343,-33.0,-968.0,-58.3,luc_bat,"Trữ tình, tha thiết"
-20261226_011155_9a656e86_tho01.wav,Proposed Agentic,12.0,0.747,283.0,,10,0,105.6,18.3,-30.1,0.226,-77.0,,-65.2,that_ngon,"Hào sảng, hào hùng"
-clone_A.wav,Baseline TTS,6.6,0.661,435.0,,4,0,106.0,24.1,-24.0,0.233,75.0,,-59.4,N/A,N/A
-clone_B.wav,Baseline TTS,5.4,0.754,557.0,,1,0,95.3,19.8,-24.9,0.14,197.0,,-63.7,N/A,N/A
-demo_tho01_45051c765c.wav,Other,12.3,0.752,286.0,,9,0,96.2,15.6,-30.8,0.228,-74.0,,-67.9,that_ngon,Thiết lập ngoại tuyến
-demo_tho01_8a51acdd43.wav,Other,11.2,0.735,311.0,,8,0,106.3,25.9,-26.0,0.286,-49.0,,-57.6,that_ngon,Thiết lập ngoại tuyến
-demo_tho01_b2a92eb158.wav,Other,12.3,0.744,292.0,,9,0,96.1,18.7,-31.2,0.24,-68.0,,-64.8,that_ngon,Thiết lập ngoại tuyến
-demo_tho01_b2ecc52880.wav,Other,11.2,0.733,311.0,,8,0,103.5,21.9,-25.6,0.282,-49.0,,-61.6,that_ngon,Thiết lập ngoại tuyến
-demo_tho01_b508527896.wav,Other,12.3,0.754,289.0,,9,0,96.1,15.5,-30.9,0.233,-71.0,,-68.0,that_ngon,Thiết lập ngoại tuyến
-demo_tho02_41fee66ac4.wav,Other,50.4,0.682,321.0,1176.0,21,6,103.8,34.1,-29.9,0.328,-39.0,-1059.0,-49.4,luc_bat,Thiết lập ngoại tuyến
-demo_tho02_827854767e.wav,Other,50.4,0.681,322.0,1180.0,21,6,101.4,27.3,-29.4,0.326,-38.0,-1055.0,-56.2,luc_bat,Thiết lập ngoại tuyến
-demo_tho02_8dde62f5f0.wav,Other,50.4,0.675,332.0,1184.0,20,6,101.4,27.1,-29.4,0.351,-28.0,-1051.0,-56.4,luc_bat,Thiết lập ngoại tuyến
-demo_tho03_09a7cc4fb5.wav,Other,41.4,0.685,257.0,2206.0,27,2,103.0,23.8,-29.0,0.449,-103.0,-29.0,-59.7,that_ngon,Thiết lập ngoại tuyến
-demo_tho03_1b0bb44588.wav,Other,41.4,0.687,262.0,2218.0,26,2,107.0,34.0,-29.4,0.466,-98.0,-17.0,-49.5,that_ngon,Thiết lập ngoại tuyến
-demo_tho03_99f448e49f.wav,Other,41.4,0.687,252.0,2206.0,28,2,102.7,23.9,-29.0,0.446,-108.0,-29.0,-59.6,that_ngon,Thiết lập ngoại tuyến
-dify_20261218_220745_9b3be4.wav,Other,15.9,0.517,372.0,2245.0,2,3,103.2,26.0,-31.6,0.624,12.0,10.0,-57.5,tu_do,Trữ tình/êm đềm
-dify_20261218_221725_0732e8.wav,Other,15.2,0.516,348.0,2245.0,1,3,98.8,19.1,-30.6,0.621,-12.0,10.0,-64.4,tu_do,Trữ tình/êm đềm
-dify_20261218_222323_30b889.wav,Other,14.5,0.665,342.0,1033.0,7,2,106.6,24.0,-31.2,0.373,-18.0,-1202.0,-59.5,that_ngon,Hào hùng/khí thế
-dify_20261219_043410_fc7362.wav,Other,53.1,0.612,404.0,2051.0,17,6,106.0,26.2,-31.1,0.449,44.0,-184.0,-57.3,that_ngon,U buồn/hoài niệm
-dify_20261226_010209_9700d3.wav,Other,51.7,0.667,329.0,1215.0,24,6,101.6,25.5,-29.8,0.344,-31.0,-1020.0,-58.0,luc_bat,"Trữ tình, êm đềm"
-exp_couplet.wav,Ablation Study,50.7,0.642,334.0,1014.0,29,6,102.8,27.1,-25.2,0.346,-26.0,-1221.0,-56.4,N/A,N/A
-exp_pc0.wav,Baseline TTS,43.4,0.713,397.0,,25,0,100.7,26.2,-25.0,0.321,37.0,,-57.3,N/A,N/A
-exp_pc200.wav,Ablation Study,47.1,0.681,326.0,,41,0,103.7,28.8,-24.9,0.334,-34.0,,-54.7,N/A,N/A
-exp_pc80.wav,Ablation Study,44.7,0.694,414.0,,27,0,103.9,29.1,-25.3,0.277,54.0,,-54.4,N/A,N/A
-exp_pl350_pc80_pcp1000.wav,Ablation Study,46.7,0.686,306.0,1026.0,19,6,105.1,25.7,-24.6,0.286,-54.0,-1209.0,-57.8,N/A,N/A
-exp_pl400_pc150_pcp1000.wav,Ablation Study,49.2,0.655,302.0,1010.0,29,6,103.1,27.9,-25.1,0.28,-58.0,-1225.0,-55.6,N/A,N/A
-exp_pl400_pc80_pcp1500.wav,Ablation Study,50.5,0.632,370.0,1525.0,19,6,103.9,28.1,-25.5,0.453,10.0,-710.0,-55.4,N/A,N/A
-exp_pl400_pc80_pcp2000.wav,Ablation Study,54.2,0.601,357.0,2005.0,22,6,106.8,29.1,-25.1,0.587,-3.0,-230.0,-54.4,N/A,N/A
-half120.wav,Ablation Study,49.6,0.644,319.0,1207.0,25,6,102.2,24.9,-24.6,0.32,-41.0,-1028.0,-58.6,N/A,N/A
-half200.wav,Ablation Study,52.1,0.632,305.0,1200.0,35,6,103.1,28.9,-24.9,0.298,-55.0,-1035.0,-54.6,N/A,N/A
-half300.wav,Ablation Study,50.3,0.631,334.0,1215.0,30,6,103.6,27.2,-24.7,0.359,-26.0,-1020.0,-56.3,N/A,N/A
-listen_pcp1000.wav,Ablation Study,48.4,0.66,375.0,1014.0,21,6,104.3,29.9,-24.9,0.388,15.0,-1221.0,-53.6,N/A,N/A
-listen_pcp1200.wav,Ablation Study,48.7,0.646,327.0,1207.0,24,6,103.2,27.7,-24.8,0.34,-33.0,-1028.0,-55.8,N/A,N/A
-listen_pcp1500.wav,Ablation Study,52.7,0.612,312.0,1489.0,26,7,102.7,26.6,-25.0,0.333,-48.0,-746.0,-56.9,N/A,N/A
-loop_test.wav,Other,52.2,0.635,438.0,960.0,33,3,103.2,26.5,-24.3,0.254,78.0,-1275.0,-57.0,N/A,N/A
-preset.wav,Baseline TTS,3.5,0.838,325.0,,1,0,212.9,32.4,-21.3,0.334,-35.0,,-51.1,N/A,N/A
-test_clause.wav,Ablation Study,46.3,0.696,322.0,,38,0,104.9,28.8,-24.8,0.32,-38.0,,-54.7,N/A,N/A
-test_dify_api.wav,Ablation Study,5.9,0.695,339.0,,5,0,100.5,18.8,-29.1,0.383,-21.0,,-64.7,tu_do,"Hào sảng, hào hùng"
-tho01_A.wav,Other,14.3,0.634,429.0,,11,0,105.6,24.6,-24.2,0.243,69.0,,-58.9,N/A,N/A
+﻿file,duration_s,speech_ratio,pause_short_ms_mean,pause_long_ms_mean,n_short_pauses,n_long_pauses,pitch_hz_mean,pitch_hz_std,energy_db_mean,category,style_score,delta_pause_short,delta_pause_long,delta_pitch_std,included,exclusion,pitch_median_hz,pitch_span_st,pitch_frames,poem,loop_version,status,speaker,speech_rate,pitch_shift,gain,round,poem_type,emotion,replay_of,pauses,measured,max_error_ms,converged
+01 Track 01.mp3,95.7,0.935,464.0,,2,0,237.7,93.9,-21.6,Reference Artist,0.356,104.0,,10.4,True,,,,,,,,,,,,,,,,,,,
+02 Track 02.mp3,297.5,0.936,325.0,2384.0,16,3,199.4,76.9,-19.9,Reference Artist,0.622,-35.0,149.0,-6.6,True,,,,,,,,,,,,,,,,,,,
+03 Track 03.mp3,192.8,0.888,297.0,1918.0,13,5,260.8,86.2,-21.2,Reference Artist,0.589,-63.0,-317.0,2.7,True,,,,,,,,,,,,,,,,,,,
+04 Track 04.mp3,296.8,0.905,375.0,2235.0,14,4,282.8,85.4,-19.4,Reference Artist,0.845,15.0,0.0,1.9,True,,,,,,,,,,,,,,,,,,,
+05 Track 05.mp3,252.5,0.904,302.0,1858.0,17,4,252.5,88.4,-19.8,Reference Artist,0.54,-58.0,-377.0,4.9,True,,,,,,,,,,,,,,,,,,,
+06 Track 06.mp3,332.7,0.923,306.0,1852.0,29,4,195.7,72.3,-20.4,Reference Artist,0.476,-54.0,-383.0,-11.2,True,,,,,,,,,,,,,,,,,,,
+07 Track 07.mp3,257.7,0.914,364.0,1904.0,13,4,274.2,76.6,-21.3,Reference Artist,0.689,4.0,-331.0,-6.9,True,,,,,,,,,,,,,,,,,,,
+08 Track 08.mp3,241.7,0.882,393.0,2540.0,14,5,246.6,69.4,-20.0,Reference Artist,0.517,33.0,305.0,-14.1,True,,,,,,,,,,,,,,,,,,,
+09 Track 09.mp3,185.7,0.884,376.0,3518.0,14,2,253.1,87.7,-20.5,Reference Artist,0.556,16.0,1283.0,4.2,True,,,,,,,,,,,,,,,,,,,
+10 Track 10.mp3,188.4,0.908,360.0,2957.0,8,3,206.7,81.6,-21.0,Reference Artist,0.746,0.0,722.0,-1.9,True,,,,,,,,,,,,,,,,,,,
+11 Track 11.mp3,158.9,0.874,335.0,4133.0,12,2,253.6,84.1,-21.0,Reference Artist,0.589,-25.0,1898.0,0.6,True,,,,,,,,,,,,,,,,,,,
+12 Track 12.mp3,245.3,0.898,338.0,2566.0,13,4,287.6,85.3,-19.4,Reference Artist,0.694,-22.0,331.0,1.8,True,,,,,,,,,,,,,,,,,,,
+13 Track 13.mp3,203.5,0.903,307.0,1788.0,14,3,259.1,87.4,-21.2,Reference Artist,0.55,-53.0,-447.0,3.9,True,,,,,,,,,,,,,,,,,,,
+14 Track 14.mp3,333.1,0.926,368.0,2327.0,12,5,219.4,84.6,-19.9,Reference Artist,0.856,8.0,92.0,1.1,True,,,,,,,,,,,,,,,,,,,
+20261001_115032_tho01.wav,14.4,0.661,347.0,,13,0,107.0,24.7,-24.5,Other,0.437,-13.0,,-58.8,False,unfinished,101.31,10.62,337,tho01,unknown,SYNTHESIZED,A,,,,,that_ngon,,,,,,
+20261001_142937_tho01.wav,13.8,0.676,395.0,,10,0,102.8,20.9,-24.8,Other,0.323,35.0,,-62.6,False,unfinished,100.15,8.67,374,tho01,unknown,SYNTHESIZED,A,,,,,that_ngon,,,,,,
+20261002_132350_tho01.wav,14.0,0.66,441.0,,10,0,103.7,20.5,-24.0,Other,0.222,81.0,,-63.0,False,no_a6,99.57,8.07,402,tho01,unknown,DONE,A,,,,,that_ngon,,,,,,
+20261002_134505_tho02.wav,55.2,0.598,529.0,1370.0,36,1,104.0,29.2,-24.2,Other,0.235,169.0,-865.0,-54.3,False,no_a6,98.42,10.33,1448,tho02,unknown,DONE,A,,,,,luc_bat,,,,,,
+20261104_173626_tho02.wav,44.8,0.696,297.0,,41,0,102.3,25.8,-25.1,Other,0.255,-63.0,,-57.7,False,unfinished,96.73,10.2,1263,tho02,unknown,FAILED,A,,,,,luc_bat,,,,,,
+20261104_180317_tho02.wav,49.2,0.647,292.0,1018.0,34,6,104.5,27.4,-24.6,Other,0.268,-68.0,-1217.0,-56.1,False,no_a6,98.42,9.8,1265,tho02,unknown,DONE,A,,,,,luc_bat,,,,,,
+20261104_182114_tho02.wav,50.6,0.646,289.0,998.0,32,7,102.9,28.0,-25.3,Other,0.264,-71.0,-1237.0,-55.5,False,no_a6,95.07,10.2,1320,tho02,unknown,DONE,A,,,,,luc_bat,,,,,,
+20261104_182500_tho02.wav,54.1,0.606,319.0,2012.0,23,6,103.4,28.6,-24.8,Other,0.443,-41.0,-223.0,-54.9,False,no_a6,96.18,10.01,1250,tho02,unknown,DONE,A,,,,,luc_bat,,,,,,
+20261104_211718_tho01.wav,12.9,0.684,313.0,1207.0,8,1,99.4,18.3,-23.9,Full Agentic Pipeline,0.305,-47.0,-1028.0,-65.2,False,repeat_poem,97.58,7.81,370,tho01,unknown,DONE,A,,,,,that_ngon,,,,,,
+20261104_213516_tho04.wav,87.2,0.606,306.0,2087.0,44,9,105.9,26.8,-24.5,Full Agentic Pipeline,0.445,-54.0,-148.0,-56.7,False,repeat_poem,99.57,10.5,2151,tho04,unknown,DONE,A,,,,,tu_do,,,,,,
+20261104_215346_tho02.wav,49.2,0.659,265.0,1300.0,30,6,102.8,26.1,-32.7,Full Agentic Pipeline,0.262,-95.0,-935.0,-57.4,True,,97.29,10.1,1224,tho02,unknown,DONE,A,1.03,0.1,,,luc_bat,"Trữ tình, tha thiết",,,,,
+20261104_220642_tho19.wav,61.9,0.615,355.0,1170.0,31,10,105.9,27.2,-28.5,Full Agentic Pipeline,0.45,-5.0,-1065.0,-56.3,True,,99.57,10.9,1438,tho19,unknown,DONE,A,1.03,0.0,,,tu_do,"Trầm lắng, u hoài",,,,,
+20261104_222338_tho05.wav,87.5,0.648,269.0,1165.0,58,11,109.0,28.9,-31.0,Full Agentic Pipeline,0.257,-91.0,-1070.0,-54.6,True,,101.9,10.6,2276,tho05,unknown,DONE,A,1.04,0.2,,,tu_do,"Trầm lắng, u hoài",,,,,
+20261104_225118_tho01.wav,10.8,0.751,290.0,1161.0,4,1,282.6,66.0,-30.3,Full Agentic Pipeline,0.338,-70.0,-1074.0,-17.5,False,repeat_poem,294.94,12.34,257,tho01,unknown,DONE,CUSTOM,1.02,0.3,,,that_ngon,"Hào sảng, hào hùng",,,,,
+20261104_225354_tho01.wav,11.2,0.757,237.0,1184.0,5,1,296.2,64.1,-29.9,Full Agentic Pipeline,0.293,-123.0,-1051.0,-19.4,False,repeat_poem,312.48,10.86,215,tho01,unknown,DONE,CUSTOM,1.05,0.5,,,that_ngon,"Hào sảng, hào hùng",,,,,
+20261106_103216_tho01.wav,12.1,0.719,306.0,1068.0,6,1,116.9,29.3,-38.1,Full Agentic Pipeline,0.291,-54.0,-1167.0,-54.2,False,repeat_poem,113.72,8.1,367,tho01,unknown,DONE,A,1.05,0.5,,,that_ngon,"Hào sảng, hào hùng",,,,,
+20261114_080445_tho04.wav,94.3,0.604,320.0,2105.0,52,9,101.8,25.7,-32.2,Full Agentic Pipeline,0.476,-40.0,-130.0,-57.8,True,,96.18,10.4,2224,tho04,unknown,DONE,A,0.95,-0.8,,,tu_do,"Trầm lắng, u hoài",,,,,
+20261128_002711_tho14.wav,74.5,0.618,322.0,1254.0,35,13,126.1,13.9,-25.2,Full Agentic Pipeline,0.324,-38.0,-981.0,-69.6,False,repeat_poem,126.18,4.8,2086,tho14,unknown,DONE,CUSTOM,1.0,0.0,,,luc_bat,"Trữ tình, tha thiết",,,,,
+20261128_004433_tho14.wav,87.7,0.641,315.0,1231.0,48,11,103.4,26.9,-24.6,Full Agentic Pipeline,0.315,-45.0,-1004.0,-56.6,False,repeat_poem,96.18,11.0,2230,tho14,unknown,DONE,B,1.0,0.0,,,luc_bat,"Trữ tình, tha thiết",,,,,
+20261128_083726_tho14.wav,91.0,0.643,327.0,1267.0,49,11,102.0,25.2,-31.6,Full Agentic Pipeline,0.343,-33.0,-968.0,-58.3,True,,95.62,10.3,2154,tho14,unknown,DONE,B,0.96,-0.3,,,luc_bat,"Trữ tình, tha thiết",,,,,
+20261226_011155_9a656e86_tho01.wav,12.0,0.747,283.0,,10,0,105.6,18.3,-30.1,Full Agentic Pipeline,0.226,-77.0,,-65.2,True,,103.08,7.44,327,tho01,rhythm_only,DONE,A,1.05,0.5,,2,that_ngon,"Hào sảng, hào hùng",,7,7,14.71,True
+clone_A.wav,6.6,0.661,435.0,,4,0,106.0,24.1,-24.0,Baseline TTS,0.233,75.0,,-59.4,True,,100.73,7.68,175,,unknown,,,,,,,,,,,,,
+clone_B.wav,5.4,0.754,557.0,,1,0,95.3,19.8,-24.9,Baseline TTS,0.14,197.0,,-63.7,True,,91.3,7.78,193,,unknown,,,,,,,,,,,,,
+demo_tho01_45051c765c.wav,12.3,0.752,286.0,,9,0,96.2,15.6,-30.8,Agentic – Rhythm Only,0.228,-74.0,,-67.9,False,outside_primary_pairs,95.62,7.5,374,tho01,rhythm_only,DONE,A,0.96,-0.3,,2,that_ngon,Thiết lập ngoại tuyến,,7,7,27.29,True
+demo_tho01_8a51acdd43.wav,11.2,0.735,311.0,,8,0,106.3,25.9,-26.0,Agentic – Rhythm + Pitch,0.286,-49.0,,-57.6,False,outside_primary_pairs,101.31,9.4,298,tho01,rhythm_pitch,DONE,A,1.0,0.0,1.3,3,that_ngon,Thiết lập ngoại tuyến,demo_tho01_b2ecc52880,7,7,10.44,True
+demo_tho01_b2a92eb158.wav,12.3,0.744,292.0,,9,0,96.1,18.7,-31.2,Agentic – Rhythm + Pitch,0.24,-68.0,,-64.8,True,,92.9,8.72,359,tho01,rhythm_pitch,DONE,A,0.96,-0.3,1.3,3,that_ngon,Thiết lập ngoại tuyến,demo_tho01_b508527896,7,7,14.62,True
+demo_tho01_b2ecc52880.wav,11.2,0.733,311.0,,8,0,103.5,21.9,-25.6,Agentic – Rhythm Only,0.282,-49.0,,-61.6,False,outside_primary_pairs,98.99,8.48,322,tho01,rhythm_only,DONE,A,1.0,0.0,,2,that_ngon,Thiết lập ngoại tuyến,,7,7,10.44,True
+demo_tho01_b508527896.wav,12.3,0.754,289.0,,9,0,96.1,15.5,-30.9,Agentic – Rhythm Only,0.233,-71.0,,-68.0,True,,95.07,7.36,363,tho01,rhythm_only,DONE,A,0.96,-0.3,,2,that_ngon,Thiết lập ngoại tuyến,demo_tho01_45051c765c,7,7,14.62,True
+demo_tho02_41fee66ac4.wav,50.4,0.682,321.0,1176.0,21,6,103.8,34.1,-29.9,Agentic – Rhythm + Pitch,0.328,-39.0,-1059.0,-49.4,True,,93.98,13.08,1343,tho02,rhythm_pitch,DONE,A,0.96,-0.3,1.6,4,luc_bat,Thiết lập ngoại tuyến,demo_tho02_827854767e,28,28,13.48,True
+demo_tho02_827854767e.wav,50.4,0.681,322.0,1180.0,21,6,101.4,27.3,-29.4,Agentic – Rhythm Only,0.326,-38.0,-1055.0,-56.2,True,,93.98,10.7,1402,tho02,rhythm_only,DONE,A,0.96,-0.3,,2,luc_bat,Thiết lập ngoại tuyến,demo_tho02_8dde62f5f0,28,28,15.31,True
+demo_tho02_8dde62f5f0.wav,50.4,0.675,332.0,1184.0,20,6,101.4,27.1,-29.4,Agentic – Rhythm Only,0.351,-28.0,-1051.0,-56.4,False,outside_primary_pairs,94.52,10.7,1427,tho02,rhythm_only,DONE,A,0.96,-0.3,,2,luc_bat,Thiết lập ngoại tuyến,,28,28,35.54,False
+demo_tho03_09a7cc4fb5.wav,41.4,0.685,257.0,2206.0,27,2,103.0,23.8,-29.0,Agentic – Rhythm Only,0.449,-103.0,-29.0,-59.7,False,outside_primary_pairs,97.86,9.36,1165,tho03,rhythm_only,DONE,A,0.96,-0.3,,2,that_ngon,Thiết lập ngoại tuyến,,23,23,25.67,True
+demo_tho03_1b0bb44588.wav,41.4,0.687,262.0,2218.0,26,2,107.0,34.0,-29.4,Agentic – Rhythm + Pitch,0.466,-98.0,-17.0,-49.5,True,,97.86,13.38,1092,tho03,rhythm_pitch,DONE,A,0.96,-0.3,1.6,4,that_ngon,Thiết lập ngoại tuyến,demo_tho03_99f448e49f,23,23,13.02,True
+demo_tho03_99f448e49f.wav,41.4,0.687,252.0,2206.0,28,2,102.7,23.9,-29.0,Agentic – Rhythm Only,0.446,-108.0,-29.0,-59.6,True,,97.29,9.4,1147,tho03,rhythm_only,DONE,A,0.96,-0.3,,2,that_ngon,Thiết lập ngoại tuyến,demo_tho03_09a7cc4fb5,23,23,12.42,True
+dify_20261218_220745_9b3be4.wav,15.9,0.517,372.0,2245.0,2,3,103.2,26.0,-31.6,Other,0.624,12.0,10.0,-57.5,False,unknown_version,97.29,10.02,319,,unknown,EVALUATED,A,0.96,-0.3,,,tu_do,Trữ tình/êm đềm,,,,,
+dify_20261218_221725_0732e8.wav,15.2,0.516,348.0,2245.0,1,3,98.8,19.1,-30.6,Other,0.621,-12.0,10.0,-64.4,False,unknown_version,96.46,8.8,266,,unknown,EVALUATED,A,0.96,-0.3,,,tu_do,Trữ tình/êm đềm,,,,,
+dify_20261218_222323_30b889.wav,14.5,0.665,342.0,1033.0,7,2,106.6,24.0,-31.2,Other,0.373,-18.0,-1202.0,-59.5,False,unknown_version,101.9,7.7,362,,unknown,EVALUATED,A,1.03,0.4,,,that_ngon,Hào hùng/khí thế,,,,,
+dify_20261219_043410_fc7362.wav,53.1,0.612,404.0,2051.0,17,6,106.0,26.2,-31.1,Other,0.449,44.0,-184.0,-57.3,False,unknown_version,99.57,10.8,1374,,unknown,EVALUATED,A,0.92,-0.6,,,that_ngon,U buồn/hoài niệm,,,,,
+dify_20261226_010209_9700d3.wav,51.7,0.667,329.0,1215.0,24,6,101.6,25.5,-29.8,Agentic – Rhythm Only,0.344,-31.0,-1020.0,-58.0,False,pending,96.18,10.0,1416,,rhythm_only,EVALUATED,A,0.96,-0.3,,1,luc_bat,"Trữ tình, êm đềm",,28,28,72.83,False
+exp_couplet.wav,50.7,0.642,334.0,1014.0,29,6,102.8,27.1,-25.2,Ablation Study,0.346,-26.0,-1221.0,-56.4,False,ablation,96.73,11.0,1330,,unknown,,,,,,,,,,,,,
+exp_pc0.wav,43.4,0.713,397.0,,25,0,100.7,26.2,-25.0,Baseline TTS,0.321,37.0,,-57.3,True,,93.98,10.44,1237,,unknown,,,,,,,,,,,,,
+exp_pc200.wav,47.1,0.681,326.0,,41,0,103.7,28.8,-24.9,Ablation Study,0.334,-34.0,,-54.7,False,ablation,95.07,11.4,1256,,unknown,,,,,,,,,,,,,
+exp_pc80.wav,44.7,0.694,414.0,,27,0,103.9,29.1,-25.3,Ablation Study,0.277,54.0,,-54.4,False,ablation,96.18,9.9,1290,,unknown,,,,,,,,,,,,,
+exp_pl350_pc80_pcp1000.wav,46.7,0.686,306.0,1026.0,19,6,105.1,25.7,-24.6,Ablation Study,0.286,-54.0,-1209.0,-57.8,False,ablation,98.99,10.66,1375,,unknown,,,,,,,,,,,,,
+exp_pl400_pc150_pcp1000.wav,49.2,0.655,302.0,1010.0,29,6,103.1,27.9,-25.1,Ablation Study,0.28,-58.0,-1225.0,-55.6,False,ablation,96.18,10.06,1325,,unknown,,,,,,,,,,,,,
+exp_pl400_pc80_pcp1500.wav,50.5,0.632,370.0,1525.0,19,6,103.9,28.1,-25.5,Ablation Study,0.453,10.0,-710.0,-55.4,False,ablation,95.62,10.6,1323,,unknown,,,,,,,,,,,,,
+exp_pl400_pc80_pcp2000.wav,54.2,0.601,357.0,2005.0,22,6,106.8,29.1,-25.1,Ablation Study,0.587,-3.0,-230.0,-54.4,False,ablation,100.15,11.4,1264,,unknown,,,,,,,,,,,,,
+half120.wav,49.6,0.644,319.0,1207.0,25,6,102.2,24.9,-24.6,Ablation Study,0.32,-41.0,-1028.0,-58.6,False,ablation,96.73,10.1,1288,,unknown,,,,,,,,,,,,,
+half200.wav,52.1,0.632,305.0,1200.0,35,6,103.1,28.9,-24.9,Ablation Study,0.298,-55.0,-1035.0,-54.6,False,ablation,95.62,11.6,1329,,unknown,,,,,,,,,,,,,
+half300.wav,50.3,0.631,334.0,1215.0,30,6,103.6,27.2,-24.7,Ablation Study,0.359,-26.0,-1020.0,-56.3,False,ablation,96.73,10.35,1226,,unknown,,,,,,,,,,,,,
+listen_pcp1000.wav,48.4,0.66,375.0,1014.0,21,6,104.3,29.9,-24.9,Ablation Study,0.388,15.0,-1221.0,-53.6,False,ablation,96.18,10.7,1350,,unknown,,,,,,,,,,,,,
+listen_pcp1200.wav,48.7,0.646,327.0,1207.0,24,6,103.2,27.7,-24.8,Ablation Study,0.34,-33.0,-1028.0,-55.8,False,ablation,96.18,10.2,1293,,unknown,,,,,,,,,,,,,
+listen_pcp1500.wav,52.7,0.612,312.0,1489.0,26,7,102.7,26.6,-25.0,Ablation Study,0.333,-48.0,-746.0,-56.9,False,ablation,95.62,10.1,1340,,unknown,,,,,,,,,,,,,
+loop_test.wav,52.2,0.635,438.0,960.0,33,3,103.2,26.5,-24.3,Other,0.254,78.0,-1275.0,-57.0,False,missing_metadata,97.86,10.16,1435,,unknown,,,,,,,,,,,,,
+preset.wav,3.5,0.838,325.0,,1,0,212.9,32.4,-21.3,Baseline TTS,0.334,-35.0,,-51.1,True,,208.56,6.52,130,,unknown,,,,,,,,,,,,,
+test_clause.wav,46.3,0.696,322.0,,38,0,104.9,28.8,-24.8,Ablation Study,0.32,-38.0,,-54.7,False,ablation,97.29,11.4,1308,,unknown,,,,,,,,,,,,,
+test_dify_api.wav,5.9,0.695,339.0,,5,0,100.5,18.8,-29.1,Ablation Study,0.383,-21.0,,-64.7,False,ablation,97.58,8.5,166,,unknown,EVALUATED,A,1.0,0.3,,,tu_do,"Hào sảng, hào hùng",,,,,
+tho01_A.wav,14.3,0.634,429.0,,11,0,105.6,24.6,-24.2,Other,0.243,69.0,,-58.9,False,missing_metadata,100.15,10.3,381,,unknown,,,,,,,,,,,,,

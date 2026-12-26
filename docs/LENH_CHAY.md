@@ -429,7 +429,7 @@ Invoke-PoetryPost 'upload-drive' @{ job_id = $out.job_id }
 & $py -X utf8 -c "from report_metrics import metric_table; print(*metric_table(),sep='\n')"
 ```
 
-`benchmark_audio.py` quét các WAV ở `outputs/` và dữ liệu tham chiếu rồi **ghi lại** CSV và hình trong `experiments/`. Sao lưu dữ liệu cần giữ trước khi chạy. Đừng trộn nhiều bản sao của một bài vào bộ so sánh. Phép thống kê này khác phép đối chiếu từng ranh giới tại mục 4.
+`benchmark_audio.py` quét các WAV ở `outputs/` và dữ liệu tham chiếu rồi **ghi lại** CSV và hình trong `experiments/`. Thêm `--report-dir outputs/kiem_tra` để lưu riêng. Bộ đo tự ghép cặp theo JSON và cache VieNeu, tách các cấu hình và ghi lý do loại mẫu trong CSV chi tiết. Xem [quy tắc chọn mẫu](../experiments/README.md).
 
 ```powershell
 & $py -X utf8 benchmark_audio.py

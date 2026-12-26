@@ -4,6 +4,8 @@
 
 ---
 
+> Đây là báo cáo lịch sử của lần đo ngày 27/11/2026. Xem [bảng và hình mới nhất theo phiên bản A4–A5–A6](README.md).
+
 ## 1. ĐẶT VẤN ĐỀ VÀ MỤC TIÊU ĐÁNH GIÁ ĐỊNH LƯỢNG
 
 Trong các nghiên cứu về Tổng hợp Tiếng nói (Text-to-Speech - TTS) và Giọng ngâm nghệ thuật truyền thống, việc đánh giá chất lượng không thể chỉ dừng lại ở khảo sát cảm tính (Mean Opinion Score - MOS) mà bắt buộc phải có **bộ chỉ số đo đạc âm học khách quan (Objective Acoustic Metrics)**.
@@ -47,7 +49,7 @@ $$S = \frac{1}{|K_{\text{scored}}|} \sum_{k \in K_{\text{scored}}} s_k(x_k)$$
 
 ## 3. BẢNG SỐ LIỆU ĐỊNH LƯỢNG TỔNG HỢP (QUANTITATIVE BENCHMARK)
 
-Dưới đây là bảng tổng hợp số liệu đo đạc thực nghiệm từ tệp dữ liệu gốc [quantitative_summary.csv](file:///E:/NCKH%20Agentic/experiments/quantitative_summary.csv):
+Dưới đây là bảng tổng hợp số liệu đo đạc thực nghiệm từ tệp dữ liệu gốc [quantitative_summary.csv](https://github.com/thaingoc3838-hub/Agentic/blob/217a0d0711e31c7470ad1df50b3c5675c01cde60/experiments/quantitative_summary.csv):
 
 | Nhóm Đối Tượng (Category) | Cỡ Mẫu ($N$) | Nghỉ Ngắn ($\text{ms}$) | Nghỉ Khổ ($\text{ms}$) | Tỉ Lệ Tiếng ($\gamma$) | Cao Độ $F_0$ ($\text{Hz}$) | Luyến Láy $\sigma_{F0}$ ($\text{Hz}$) | Năng Lượng ($\text{dB}$) | Điểm Phong Cách ($S$) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -67,7 +69,7 @@ Dưới đây là bảng tổng hợp số liệu đo đạc thực nghiệm t�
 ## 4. PHÂN TÍCH VÀ BÌNH LUẬN KẾT QUẢ KHOA HỌC
 
 ### 4.1. Khắc phục đứt gãy nhịp thơ và khôi phục nhịp thở nghệ thuật (Hình 1)
-![Phân bố khoảng nghỉ câu và khổ](file:///E:/NCKH%20Agentic/experiments/figures/fig1_pause_distribution.png)
+![Phân bố khoảng nghỉ câu và khổ](https://github.com/thaingoc3838-hub/Agentic/blob/217a0d0711e31c7470ad1df50b3c5675c01cde60/experiments/figures/fig1_pause_distribution.png?raw=true)
 *(Hình 1: Biểu đồ hộp Boxplot so sánh phân bố khoảng nghỉ giữa dòng/vế (a) và khoảng nghỉ chuyển khổ (b) giữa Baseline, Proposed Agentic và Nghệ sĩ mẫu)*
 
 - **Hạn chế nghiêm trọng của Baseline:** Mô hình TTS thông thường không hiểu ngữ nghĩa và luật thơ. Khi đọc văn bản thơ, mô hình tạo ra các khoảng nghỉ dòng ngẫu nhiên rất dài ($428.5\text{ ms}$, lệch xa chuẩn $360\text{ ms}$), đồng thời hoàn toàn **không có khả năng tạo khoảng nghỉ dài giữa các khổ thơ** ($\text{pause\_long} = \text{N/A}$). Điều này khiến bài thơ bị đọc liền tù tì, người nghe cảm thấy nghẹt thở.
@@ -77,7 +79,7 @@ Dưới đây là bảng tổng hợp số liệu đo đạc thực nghiệm t�
   - Tái lập thành công khoảng nghỉ giữa khổ đạt trung bình **$1372.7\text{ ms}$**, tạo không gian lắng đọng cho người nghe tiếp nhận tứ thơ.
 
 ### 4.2. Độ biến thiên cao độ $F_0$ và tính biểu cảm (Hình 2)
-![Độ biến thiên cao độ](file:///E:/NCKH%20Agentic/experiments/figures/fig2_f0_pitch_distribution.png)
+![Độ biến thiên cao độ](https://github.com/thaingoc3838-hub/Agentic/blob/217a0d0711e31c7470ad1df50b3c5675c01cde60/experiments/figures/fig2_f0_pitch_distribution.png?raw=true)
 *(Hình 2: So sánh độ lệch chuẩn cao độ F0 ($\sigma_{F0}$) đại diện cho sự luyến láy, ngân nga giữa các hệ thống)*
 
 - Mô hình TTS tổng hợp mặc định có $\sigma_{F0}$ rất thấp ($25.6\text{ Hz}$), tạo ra giọng đọc đều giọng (monotone), thiếu chất thơ.
@@ -86,7 +88,7 @@ Dưới đây là bảng tổng hợp số liệu đo đạc thực nghiệm t�
   - Nhờ đó, độ phân tán cao độ tăng lên $30.4\text{ Hz}$ trên toàn tập, và đạt tới **$66.0\text{ Hz}$** trên các bản thử nghiệm áp dụng zero-shot voice cloning và micro-pitch shift, tiến gần hơn đáng kể về phía nghệ sĩ ngâm ($82.8\text{ Hz}$).
 
 ### 4.3. Hội tụ phong cách nghệ sĩ trên không gian đa chiều (Hình 3)
-![Biểu đồ Radar hội tụ](file:///E:/NCKH%20Agentic/experiments/figures/fig3_radar_convergence.png)
+![Biểu đồ Radar hội tụ](https://github.com/thaingoc3838-hub/Agentic/blob/217a0d0711e31c7470ad1df50b3c5675c01cde60/experiments/figures/fig3_radar_convergence.png?raw=true)
 *(Hình 3: Biểu đồ Radar 5 trục chuẩn hóa [0, 1] đánh giá mức độ bao phủ và tiệm cận phong cách nghệ sĩ)*
 
 Biểu đồ Radar thể hiện rõ 5 chiều không gian âm học:
@@ -98,9 +100,9 @@ Biểu đồ Radar thể hiện rõ 5 chiều không gian âm học:
 
 ## 5. KẾT QUẢ KHẢO SÁT CẮT LÁT THAM SỐ (ABLATION STUDY)
 
-Để chứng minh tính đóng góp của từng thành phần điều phối, chúng tôi tiến hành phân tích cắt lát trên tệp [ablation_pause_clause.csv](file:///E:/NCKH%20Agentic/experiments/ablation_pause_clause.csv):
+Để chứng minh tính đóng góp của từng thành phần điều phối, chúng tôi tiến hành phân tích cắt lát trên tệp [ablation_pause_clause.csv](https://github.com/thaingoc3838-hub/Agentic/blob/217a0d0711e31c7470ad1df50b3c5675c01cde60/experiments/ablation_pause_clause.csv):
 
-![Ablation Study](file:///E:/NCKH%20Agentic/experiments/figures/fig4_ablation_comparison.png)
+![Ablation Study](https://github.com/thaingoc3838-hub/Agentic/blob/217a0d0711e31c7470ad1df50b3c5675c01cde60/experiments/figures/fig4_ablation_comparison.png?raw=true)
 *(Hình 4: Đồ thị hàm phản ứng của điểm phong cách theo các mức độ ngắt vế Pause Clause và phối hợp tham số)*
 
 | Cấu Hình Thử Nghiệm | Tham Số Điều Khiển | Nghỉ Dòng ($PL$) | Nghỉ Khổ ($PCP$) | Style Score | Nhận Xét Âm Học |
@@ -130,11 +132,11 @@ Biểu đồ Radar thể hiện rõ 5 chiều không gian âm học:
 ## 7. DANH MỤC TỆP DỮ LIỆU ĐÍNH KÈM
 
 Các tệp dữ liệu và đồ thị độ phân giải cao phục vụ lưu trữ và in ấn:
-1. **Dữ liệu thô từng file:** [quantitative_audio_analysis.csv](file:///E:/NCKH%20Agentic/experiments/quantitative_audio_analysis.csv)
-2. **Bảng tóm tắt thống kê:** [quantitative_summary.csv](file:///E:/NCKH%20Agentic/experiments/quantitative_summary.csv)
-3. **Bảng dữ liệu Ablation:** [ablation_pause_clause.csv](file:///E:/NCKH%20Agentic/experiments/ablation_pause_clause.csv)
+1. **Dữ liệu thô từng file:** [quantitative_audio_analysis.csv](https://github.com/thaingoc3838-hub/Agentic/blob/217a0d0711e31c7470ad1df50b3c5675c01cde60/experiments/quantitative_audio_analysis.csv)
+2. **Bảng tóm tắt thống kê:** [quantitative_summary.csv](https://github.com/thaingoc3838-hub/Agentic/blob/217a0d0711e31c7470ad1df50b3c5675c01cde60/experiments/quantitative_summary.csv)
+3. **Bảng dữ liệu Ablation:** [ablation_pause_clause.csv](https://github.com/thaingoc3838-hub/Agentic/blob/217a0d0711e31c7470ad1df50b3c5675c01cde60/experiments/ablation_pause_clause.csv)
 4. **Bộ 4 hình vẽ 300 DPI:**
-   - [Hình 1: Phân bố khoảng nghỉ](file:///E:/NCKH%20Agentic/experiments/figures/fig1_pause_distribution.png)
-   - [Hình 2: Phân bố cao độ F0](file:///E:/NCKH%20Agentic/experiments/figures/fig2_f0_pitch_distribution.png)
-   - [Hình 3: Biểu đồ Radar hội tụ](file:///E:/NCKH%20Agentic/experiments/figures/fig3_radar_convergence.png)
-   - [Hình 4: Đồ thị Ablation Study](file:///E:/NCKH%20Agentic/experiments/figures/fig4_ablation_comparison.png)
+   - [Hình 1: Phân bố khoảng nghỉ](https://github.com/thaingoc3838-hub/Agentic/blob/217a0d0711e31c7470ad1df50b3c5675c01cde60/experiments/figures/fig1_pause_distribution.png?raw=true)
+   - [Hình 2: Phân bố cao độ F0](https://github.com/thaingoc3838-hub/Agentic/blob/217a0d0711e31c7470ad1df50b3c5675c01cde60/experiments/figures/fig2_f0_pitch_distribution.png?raw=true)
+   - [Hình 3: Biểu đồ Radar hội tụ](https://github.com/thaingoc3838-hub/Agentic/blob/217a0d0711e31c7470ad1df50b3c5675c01cde60/experiments/figures/fig3_radar_convergence.png?raw=true)
+   - [Hình 4: Đồ thị Ablation Study](https://github.com/thaingoc3838-hub/Agentic/blob/217a0d0711e31c7470ad1df50b3c5675c01cde60/experiments/figures/fig4_ablation_comparison.png?raw=true)

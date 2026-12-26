@@ -91,7 +91,7 @@ Mỗi JSON phải có `replay_of`. Chương trình kiểm tra cấu hình, các 
 & $py -X utf8 benchmark_audio.py --report-dir outputs/kiem_tra/toan_bo
 ```
 
-Bảng tổng hợp toàn kho xếp tên `demo_*.wav` vào nhóm `Other`. Dùng bảng ghép cặp để đánh giá thay đổi vòng lặp trên cùng đầu vào.
+Benchmark đọc JSON và lịch sử từng vòng để phân biệt bản chỉ chỉnh nhịp, bản có cơ chế chỉnh cao độ và bản chạy từ ảnh. Trong `quantitative_audio_analysis.csv`, xem `included` và `exclusion` để biết từng WAV được sử dụng ra sao. Bảng `paired_scores.csv` tách các cấu hình. Mỗi bài chỉ được tính một lần trong nhóm chính (`primary=True`). Hình 5 so sánh từng cặp trong nhóm chính. Xem [quy tắc chọn mẫu và kết quả](experiments/README.md).
 
 ## Đánh giá chất lượng
 

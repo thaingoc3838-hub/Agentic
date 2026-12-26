@@ -6,3 +6,4 @@ exp_couplet.wav,150,Luật ngắt nhịp câu đôi (Couplet=150ms),334.0,1014.0
 exp_pl350_pc80_pcp1000.wav,80,"Tối ưu Line 350ms, Couplet 1000ms",306.0,1026.0,25.7,0.286
 exp_pl400_pc80_pcp1500.wav,80,"Line 400ms, Couplet 1500ms",370.0,1525.0,28.1,0.453
 exp_pl400_pc80_pcp2000.wav,80,"Line 400ms, Couplet 2000ms",357.0,2005.0,29.1,0.587
+exp_pl400_pc150_pcp1000.wav,150,"Line 400ms, Couplet 1000ms",302.0,1010.0,27.9,0.28

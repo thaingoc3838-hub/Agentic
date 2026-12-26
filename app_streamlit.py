@@ -522,10 +522,21 @@ with tab2:
     source = Path("experiments/quantitative_audio_analysis.csv")
     if source.is_file():
         data = pd.read_csv(source, encoding="utf-8-sig")
+        if "included" in data:
+            data = data[data["included"].fillna(False).astype(bool)]
         group_stats = data.groupby("category")["style_score"].agg(["count", "mean", "std"])
         st.dataframe(group_stats.rename(columns={"count": "Số bản", "mean": "Trung bình", "std": "Độ lệch chuẩn"}).round(3),
                      width="stretch")
-        st.caption("Nguồn: experiments/quantitative_audio_analysis.csv. Dữ liệu lịch sử chưa ghép cặp theo bài và giọng. Không suy ra hiệu quả riêng của vòng lặp từ trung bình nhóm.")
+        st.caption("Chỉ tính mẫu được chọn trong CSV. So sánh tác động của vòng lặp trên các cặp cùng đầu vào.")
+        paired = Path("experiments/paired_scores.csv")
+        if paired.is_file():
+            pairs = pd.read_csv(paired, encoding="utf-8-sig")
+            if not pairs.empty:
+                st.markdown("#### Đối chiếu cùng cụm giọng VieNeu")
+                st.dataframe(pairs[["poem", "speaker", "speech_rate", "pitch_shift", "primary",
+                                    "style_score_before", "style_score_after", "delta_score",
+                                    "pitch_hz_std_before", "pitch_hz_std_after"]],
+                             hide_index=True, width="stretch")
     else:
         st.info("Chưa có CSV thực nghiệm. Chạy benchmark_audio.py để tạo báo cáo.")
     st.subheader("So sánh cùng bài, cùng giọng qua từng vòng")
