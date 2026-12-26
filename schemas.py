@@ -102,6 +102,10 @@ class Job(BaseModel):
     pitch_center_hz: Optional[float] = None
     pitch_improved: bool = False
     best_style_round: Optional[int] = None
+    phrase_plan: list[tuple[str, str]] = Field(default_factory=list)
+    keep_internal_pauses: bool = False
+    internal_pause_edits: list[dict] = Field(default_factory=list)
+    internal_gaps: list[dict] = Field(default_factory=list)
     pause_events: list[dict] = Field(default_factory=list)
     rhythm_detail: dict[str, dict] = Field(default_factory=dict)
     round_history: list[dict] = Field(default_factory=list)

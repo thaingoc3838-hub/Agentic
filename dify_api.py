@@ -25,7 +25,7 @@ load_dotenv(BASE_DIR / ".env")
 from agents import a1_vision, a2_verifier, a4_planner, a5_run, a6_eval, a7_drive  # noqa: E402
 from schemas import Job, PoemType, Status  # noqa: E402
 from agents.feedback import record_round, publish_best
-from agents.prosody import BOUNDS
+from agents.prosody import BOUNDS, plan_phrases
 
 UPLOAD_DIR = Path("outputs/dify_uploads")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
@@ -75,6 +75,7 @@ class SynthEvalRequest(BaseModel):
     pause_couplet_ms: Optional[float] = None
     pause_clause_ms: Optional[float] = None
     pause_half_ms: Optional[float] = None
+    keep_internal_pauses: bool = False
     job_id: Optional[str] = Field(default=None, description="Truyền lại job_id cũ nếu đang chạy vòng lặp Loop")
     retries: int = Field(default=0, ge=0, description="Số lần thử hiện tại trong vòng lặp Dify")
     poem_type: Optional[str] = Field(default=None, description="Tự nhận diện nếu bỏ trống")
@@ -229,7 +230,7 @@ def _execute_synth_eval(req: SynthEvalRequest, forced_job_id: Optional[str] = No
         emotion=req.emotion.strip() or "Trung tính",
         speech_rate=_clamp(req.speech_rate, 0.7, 1.4),
         pitch_shift=_clamp(req.pitch_shift, -4.0, 4.0),
-        retries=req.retries,
+        retries=req.retries, keep_internal_pauses=req.keep_internal_pauses,
     )
     a4_planner.initial_plan(job)
     # Giữ các tham số mở rộng khi flow Dify cũ chỉ gửi lại hai mốc dòng/khổ.
@@ -241,8 +242,11 @@ def _execute_synth_eval(req: SynthEvalRequest, forced_job_id: Optional[str] = No
         if (previous.image_path == "dify_workflow" and previous.round_history
                 and previous.retries + 1 == req.retries and
                 all(getattr(previous, k) == getattr(job, k) for k in
-                    ("verified_text", "poem_type", "speaker_id", "speech_rate", "pitch_shift"))):
+                    ("verified_text", "poem_type", "speaker_id", "speech_rate", "pitch_shift", "keep_internal_pauses"))):
             job.run_id = previous.run_id
+            job.phrase_plan = previous.phrase_plan or plan_phrases(
+                previous.verified_text, previous.poem_type.value, semantic=False
+            )
             job.round_history = previous.round_history
             job.eval_rounds = previous.eval_rounds
             previous.plan_params = previous.round_history[-1]["plan_params"]
@@ -293,6 +297,8 @@ def _execute_synth_eval(req: SynthEvalRequest, forced_job_id: Optional[str] = No
         "last_style_score": last_score,
         "pitch_gain": job.pitch_gain,
         "pitch_improved": job.pitch_improved,
+        "internal_pause_edits": job.internal_pause_edits,
+        "internal_gaps": job.internal_gaps,
         "selected_pitch_hz_std": job.eval_detail.get("pitch_hz_std", {}).get("value"),
         "last_pitch_gain": job.round_history[-1]["pitch_gain"],
         "best_round": job.best_round,

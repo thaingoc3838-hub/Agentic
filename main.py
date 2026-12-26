@@ -12,7 +12,7 @@ from workflow import run_pipeline
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        print("Sử dụng: python main.py <đường_dẫn_ảnh> [speaker_id: A hoặc B] [--interactive] [--local]")
+        print("Sử dụng: python main.py <đường_dẫn_ảnh> [speaker_id: A hoặc B] [--interactive] [--local] [--keep-internal-pauses]")
         print("Ví dụ  : python main.py data/samples/tho01.png A")
         print("Ví dụ  : python main.py data/samples/tho01.png A --interactive")
         sys.exit(1)
@@ -34,7 +34,8 @@ if __name__ == "__main__":
     print(f" Human-in-the-Loop: {'BẬT (sẽ dừng duyệt bài thơ)' if interactive else 'TẮT (tự động 100%)'}")
     print("=" * 60)
 
-    job = run_pipeline(img, spk, interactive=interactive, upload_drive="--local" not in sys.argv[2:])
+    job = run_pipeline(img, spk, interactive=interactive, upload_drive="--local" not in sys.argv[2:],
+                       keep_internal_pauses="--keep-internal-pauses" in sys.argv[2:])
 
     print("\n" + "=" * 60)
     print(" KẾT QUẢ THỰC THI PIPELINE")
@@ -47,6 +48,9 @@ if __name__ == "__main__":
     print(f" Số vòng lặp A4  : {job.retries}")
     print(f" Kết thúc vòng lặp: {job.stop_reason} | Đạt dung sai: {job.converged} | Bản chọn: {job.best_round}")
     print(f" Điểm phong cách : {job.style_score}")
+    if job.best_round is not None:
+        print(f" Đã rút ngắn {len(job.internal_pause_edits)} khoảng lặng trong cụm. "
+              f"Còn {len(job.internal_gaps)} khoảng từ 250 ms cần nghe lại.")
     print(f" File audio sinh : {job.audio_path}")
     if job.drive_links:
         print(f" Google Drive    : {job.drive_links}")

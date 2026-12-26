@@ -7,6 +7,7 @@ import numpy as np
 import soundfile as sf
 
 from agents.a3_style import analyze_file
+from agents.continuity import measure_internal_gaps
 from agents.prosody import audible_edges as _audible_edges
 from schemas import Job, Status
 
@@ -110,9 +111,10 @@ def measure_rhythm(audio, sr, events, targets):
 def run(job: Job) -> Job:
     try:
         job.style_score, job.eval_detail, job.rhythm_detail = None, {}, {}
+        y, sr = sf.read(job.audio_path, dtype="float32")
         if job.pause_events:
-            y, sr = sf.read(job.audio_path, dtype="float32")
             job.rhythm_detail = measure_rhythm(y, sr, job.pause_events, job.pause_targets)
+        job.internal_gaps = measure_internal_gaps(y, sr, job.pause_events)
         job.style_score, job.eval_detail = evaluate_file(job.audio_path)
         job.eval_rounds += 1
         job.status = Status.EVALUATED

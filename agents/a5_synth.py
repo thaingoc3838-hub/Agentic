@@ -7,8 +7,10 @@ import numpy as np
 import soundfile as sf
 
 if __package__:
+    from .continuity import prepare_phrases
     from .prosody import SR, assemble, plan_phrases, trim_voice
 else:  # python agents/a5_synth.py ...
+    from continuity import prepare_phrases
     from prosody import SR, assemble, plan_phrases, trim_voice
 
 
@@ -31,6 +33,7 @@ def synth_poem(text, ref_audio, out_path, pause_line_ms=500, pause_stanza_ms=180
                even_rhythm=True, poem_type="luc_bat"):
     plan = plan_phrases(text, poem_type, even_rhythm)
     voices = [trim_voice(a) for a in render_voices([p[0] for p in plan], ref_audio)]
+    voices, _ = prepare_phrases(voices, plan, SR)
     audio, _ = assemble(voices, plan, {
         "pause_line_ms": pause_line_ms, "pause_stanza_ms": pause_stanza_ms,
         "pause_clause_ms": pause_clause_ms, "pause_couplet_ms": pause_couplet_ms,

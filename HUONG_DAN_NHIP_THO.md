@@ -23,9 +23,22 @@ Dự án dùng hai môi trường độc lập. `requirements.txt` dành cho `ve
 
 ## Cách đọc kết quả
 
-A5 chia văn bản đã duyệt theo dấu câu và thể thơ. Lục bát có ngắt cuối cặp, thất ngôn ưu tiên nhịp 4–3 khi thiếu dấu câu. Thơ tự do giữ cách ngắt do dấu câu và xuống dòng quy định. Nếu bài không có dòng trống giữa khổ, A4 không hiệu chỉnh nghỉ khổ.
+A4 lập và lưu `phrase_plan` từ văn bản đã duyệt. Ưu tiên dấu phẩy, chấm phẩy, hai chấm hoặc dấu ` / ` có khoảng trắng hai bên. Nếu chưa có chỗ ngắt, lục bát thử nhịp 3–3 và 4–4, thất ngôn thử 4–3. A4 thử một số nhịp khác khi có nguy cơ tách tên riêng, số từ với danh từ hoặc từ ghép trong danh sách. Nếu không có vị trí phù hợp, A4 giữ cả dòng. Thơ tự do giữ nhịp theo dấu ngắt và xuống dòng. Lục bát có nghỉ cuối cặp. Chỉ hiệu chỉnh nghỉ khổ khi có dòng trống giữa khổ.
+
+Ví dụ, A4 đổi `Vân xem trang / trọng khác vời` thành `Vân xem / trang trọng khác vời`. Đây là luật cục bộ, có thể nhận sai cụm nghĩa. Khi duyệt bài, có thể đặt dấu ` / ` ở nơi muốn ngắt. Cách ghi ngày như `1/5` vẫn được giữ. Khi chạy `--replay`, hệ thống giữ kế hoạch của bản gốc và khôi phục luật cũ nếu JSON chưa có `phrase_plan`. Muốn thử cách chia mới trên một văn bản cũ, chạy lần đầu với tệp TXT và bỏ `--replay`.
 
 A5 sinh từng cụm bằng VieNeu, chỉnh cao độ và tốc độ trước khi ghép, làm mềm đầu cuối cụm và lưu vị trí từng khoảng nghỉ bằng chỉ số mẫu. Các vòng sau dùng lại cùng cụm giọng. A6 đọc WAV đã ghi, đo từ khung RMS cuối có tiếng ở cụm trước tới khung đầu có tiếng ở cụm sau. Kích thước khung là 5 ms, ngưỡng −36 dB so với đỉnh RMS từng cụm. Đây là ước lượng theo năng lượng, có thể lệch ở phụ âm yếu và âm ngân.
+
+### Khoảng lặng bên trong một cụm
+
+Mặc định, A5 rút ngắn phần rất nhỏ tiếng nằm giữa hai vùng có giọng trong cụm 2–6 tiếng không có dấu ngắt. Bước này chạy sau khi chỉnh cao độ và trước khi ghép cụm. Các khoảng nghỉ do kế hoạch quy định được chèn riêng sau đó.
+
+- A5 tìm khoảng im từ 250 ms, lấy trung vị các khoảng 50 đến dưới 250 ms trong cùng bản đọc làm mốc và giới hạn mốc trong 100–200 ms. Nếu đủ 5 mẫu, chỉ xem xét khoảng dài ít nhất gấp đôi mốc. Nếu thiếu mẫu, A5 dùng thời lượng có tiếng trên mỗi tiếng để ước lượng thận trọng hơn.
+- Chỉ cắt phần liên tục dưới −55 dB so với đỉnh RMS của cụm. Chừa tối thiểu 45 ms ở mỗi mép, nối mềm 5 ms, rút 40–500 ms mỗi lần. Nếu không đủ bằng chứng, A5 giữ nguyên. Mỗi vòng đều đọc lại cụm gốc.
+- Trong JSON, `internal_pause_edits` ghi số thứ tự cụm từ 1, vị trí trong cụm gốc, độ dài và phần rút ngắn. A6 đo lại WAV đã ghép và lưu `internal_gaps` với `time_ms` tính từ đầu bản thu. Mốc 250 ms dùng để đánh dấu chỗ nên nghe lại. Một khoảng nghỉ dài vẫn có thể là chủ ý của người đọc.
+- Để giữ nguyên các khoảng lặng và vẫn đo kết quả, thêm `--keep-internal-pauses` khi chạy `main.py` hoặc `demo_rhythm.py`, hoặc chọn **Giữ nguyên khoảng lặng bên trong cụm VieNeu** trong Streamlit. Với Dify, gửi `keep_internal_pauses` bằng `true` suốt các vòng của phiên. Tùy chọn này giữ cách chia cụm của A4.
+
+### Khoảng nghỉ theo kế hoạch
 
 | Loại nghỉ | Mốc khởi tạo | Nguồn |
 |---|---:|---|
@@ -53,7 +66,7 @@ A5 dùng Praat PSOLA trên các cụm gốc của VieNeu sau chỉnh tốc độ
 
 A6 đo lại WAV. `converged` chỉ báo nhịp trong dung sai. Để đánh dấu `pitch_improved`, khoảng cách từ độ lệch chuẩn F0 tới đích phải giảm ít nhất 0,5 Hz, khoảng P90–P10 phải rộng thêm ít nhất 0,2 bán âm, trung vị lệch tối đa 1,5 bán âm và số khung hữu thanh còn ít nhất 90% so với đối chứng. Đây là các ngưỡng kỹ thuật thử nghiệm. Cần nghe để đánh giá độ tự nhiên và thanh điệu tiếng Việt.
 
-Chỉ nhận bản chỉnh cao độ khi đạt nhịp, cải thiện F0, có cùng các chỉ số đo được và điểm phong cách không giảm so với đối chứng. Trong số đó, ưu tiên điểm phong cách cao hơn rồi tới điểm F0 và hệ số nhỏ hơn. Nếu không có bản phù hợp, giữ bản đạt nhịp gốc. Khi không vòng nào đạt nhịp, ưu tiên đủ phép đo và sai lệch lớn nhất thấp hơn. `best_style_round` ghi lại vòng có điểm cao nhất kể cả khi nhịp chưa đạt.
+Chỉ nhận bản chỉnh cao độ khi đạt nhịp, cải thiện F0, có cùng các chỉ số đo được, điểm phong cách không giảm và số khoảng lặng nội bộ từ 250 ms không tăng so với đối chứng trong cùng phiên. Điều kiện này so các vòng với cùng chế độ xử lý khoảng lặng. Trong số đó, ưu tiên điểm phong cách cao hơn rồi tới điểm F0 và hệ số nhỏ hơn. Nếu không có bản phù hợp, giữ bản đạt nhịp gốc. Khi không vòng nào đạt nhịp, ưu tiên đủ phép đo và sai lệch lớn nhất thấp hơn. `best_style_round` ghi lại vòng có điểm cao nhất kể cả khi nhịp chưa đạt.
 
 Công thức `style_score` vẫn dùng thời gian nghỉ ngắn, nghỉ dài và độ lệch chuẩn F0. Ghi nhận độ rộng F0, số khung và trung vị chỉ để bảo vệ chất lượng khi chọn bản. Điểm phong cách không phản ánh đầy đủ chất lượng nghe.
 
@@ -71,6 +84,34 @@ Mỗi lần gọi tổng hợp thực hiện một vòng. Giữ nguyên `job_id`
 Nếu dùng `/api/preprocess-url`, đặt `DIFY_IMAGE_HOSTS` trong môi trường bằng các tên máy chủ ảnh tin cậy, phân cách bởi dấu phẩy, không gồm giao thức hay đường dẫn. API không tự đi theo chuyển hướng. Tải ảnh trực tiếp qua `/api/preprocess` không cần danh sách này. Giới hạn mỗi ảnh là 16 MiB.
 
 Khi có `DIFY_API_KEY`, mọi đường dẫn trừ `/health` yêu cầu tiêu đề `X-API-Key` tương ứng, kể cả đường dẫn âm thanh. Khi không có khóa, API vẫn cho phép truy cập cục bộ không xác thực. Trước khi mở tunnel, cấu hình khóa ở cả hai đầu và kiểm tra quyền truy cập. Không chia sẻ tệp bí mật, URL nội bộ hoặc tệp giọng riêng tư.
+
+## Nghe thử hai bản với cùng giọng
+
+Dán cả khối sau vào PowerShell trong thư mục dự án. Lần đầu chạy VieNeu với nhịp mới của A4 và giữ khoảng lặng gốc. Lần sau phát lại đúng cụm giọng đã sinh và bật bước rút ngắn. Chỉ chạy một phiên cùng bài tại một thời điểm vì lệnh lấy JSON mới nhất.
+
+```powershell
+$py = ".\venv\Scripts\python.exe"
+$bai = "data/ground_truth/tho02.txt"
+& $py -X utf8 demo_rhythm.py $bai --speaker A --rate 0.96 --pitch -0.3 --keep-internal-pauses
+if ($LASTEXITCODE -ne 0) { throw "Chưa tạo được bản gốc." }
+$goc = Get-ChildItem -Path "outputs\demo_tho02_*.json" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+& $py -X utf8 demo_rhythm.py $bai --speaker A --rate 0.96 --pitch -0.3 --replay $goc.FullName
+if ($LASTEXITCODE -ne 0) { throw "Chưa tạo được bản nghe thử." }
+$moi = Get-ChildItem -Path "outputs\demo_tho02_*.json" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+& $py -X utf8 benchmark_audio.py --compare $moi.FullName --report-dir outputs/kiem_tra/khoang_lang
+```
+
+Nghe bản gốc, sau đó dừng phát trước khi mở bản mới.
+
+```powershell
+Invoke-Item -LiteralPath ([IO.Path]::ChangeExtension($goc.FullName, ".wav"))
+```
+
+```powershell
+Invoke-Item -LiteralPath ([IO.Path]::ChangeExtension($moi.FullName, ".wav"))
+```
+
+Xem [kết quả đo khoảng lặng và giới hạn của thí nghiệm](experiments/continuity/README.md).
 
 ## Đo trước và sau bằng cùng cụm VieNeu
 
@@ -91,7 +132,7 @@ Mỗi JSON phải có `replay_of`. Chương trình kiểm tra cấu hình, các 
 & $py -X utf8 benchmark_audio.py --report-dir outputs/kiem_tra/toan_bo
 ```
 
-Benchmark đọc JSON và lịch sử từng vòng để phân biệt bản chỉ chỉnh nhịp, bản có cơ chế chỉnh cao độ và bản chạy từ ảnh. Trong `quantitative_audio_analysis.csv`, xem `included` và `exclusion` để biết từng WAV được sử dụng ra sao. Bảng `paired_scores.csv` tách các cấu hình. Mỗi bài chỉ được tính một lần trong nhóm chính (`primary=True`). Hình 5 so sánh từng cặp trong nhóm chính. Xem [quy tắc chọn mẫu và kết quả](experiments/README.md).
+Benchmark đọc JSON và lịch sử từng vòng. Cột `loop_version` tách chế độ chỉ đo khoảng lặng (`rhythm_pitch_monitor`) và có rút ngắn (`rhythm_pitch_continuity`) trong nhóm chỉnh nhịp và cao độ. So sánh tự động trong bảng ghép cặp gốc chỉ dùng phiên bản thử cao độ trước khi có bước xử lý khoảng lặng. Dùng `--compare` để đo cặp thử nghiệm mới. Trong `quantitative_audio_analysis.csv`, xem `included` và `exclusion` để biết từng WAV được sử dụng ra sao. Bảng `paired_scores.csv` tách các cấu hình. Mỗi bài chỉ được tính một lần trong nhóm chính (`primary=True`). Hình 5 so sánh từng cặp trong nhóm chính. Xem [quy tắc chọn mẫu và kết quả](experiments/README.md).
 
 ## Đánh giá chất lượng
 

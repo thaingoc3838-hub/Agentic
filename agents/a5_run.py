@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 import soundfile as sf
 
+from agents.continuity import prepare_phrases
 from agents.intonation import expand_contour
 from agents.prosody import DEFAULT_PAUSES, SR, assemble, plan_phrases, trim_voice
 from schemas import Job, Status
@@ -80,12 +81,16 @@ def _voices(job, plan, folder):
 def run(job: Job) -> Job:
     try:
         text = job.verified_text or ""
-        plan = plan_phrases(text, job.poem_type.value)
+        plan = job.phrase_plan or plan_phrases(text, job.poem_type.value)
+        job.phrase_plan = plan
         folder = run_dir(job)
         folder.mkdir(parents=True, exist_ok=True)
         voices = _voices(job, plan, folder)
         if job.pitch_gain > 1.0:
             voices = [expand_contour(v, job.pitch_center_hz, job.pitch_gain) for v in voices]
+        job.internal_pause_edits = []
+        if not job.keep_internal_pauses:
+            voices, job.internal_pause_edits = prepare_phrases(voices, plan, SR)
         audio, job.pause_events = assemble(voices, plan, {**DEFAULT_PAUSES, **job.plan_params},
                                            job.pause_offsets_ms)
         out = folder / f"round_{job.retries + 1:02d}.wav"

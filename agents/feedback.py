@@ -14,6 +14,7 @@ def record_round(job: Job, max_retries: int | None) -> Job:
     # Tạo bản chụp độc lập, kể cả khi các bước sau cập nhật job tại chỗ.
     snapshot = job.model_dump(mode="json", include={
         "plan_params", "pause_offsets_ms", "audio_path", "style_score", "eval_detail", "rhythm_detail",
+        "internal_pause_edits", "internal_gaps",
         "pause_events", "converged", "stop_reason", "pitch_gain", "pitch_center_hz", "pitch_improved",
     })
     snapshot["round"] = job.retries + 1
@@ -56,6 +57,7 @@ def _select_round(history):
         return min(history, key=_rank)
     # Cùng số thành phần được chấm. Không thưởng cho bản làm mất khoảng nghỉ dài.
     eligible = [r for r in history if r["converged"] and r.get("pitch_improved")
+                and len(r.get("internal_gaps", [])) <= len(base.get("internal_gaps", []))
                 and r["style_score"] >= base["style_score"]
                 and all((r["eval_detail"].get(k, {}).get("value") is None) ==
                         (base["eval_detail"].get(k, {}).get("value") is None) for k in SCORED)]
@@ -73,6 +75,8 @@ def publish_best(job: Job) -> Job:
     job.pitch_gain = best.get("pitch_gain", 1.0)
     job.pitch_center_hz = best.get("pitch_center_hz")
     job.pitch_improved = best.get("pitch_improved", False)
+    job.internal_pause_edits = best.get("internal_pause_edits", [])
+    job.internal_gaps = best.get("internal_gaps", [])
     job.best_round = best["round"]
     job.converged = best["converged"]
     source = Path(best["audio_path"])

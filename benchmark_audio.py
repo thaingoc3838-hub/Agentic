@@ -11,6 +11,7 @@ import pandas as pd
 import soundfile as sf
 
 from agents.a3_style import analyze_file
+from agents.continuity import measure_internal_gaps
 from agents.a6_eval import measure_rhythm, reference_stats, score_features
 from report_metrics import BASELINE, RHYTHM, PITCH, FULL, ARTIST, GROUPS
 from schemas import Job
@@ -22,7 +23,8 @@ METRICS = ("pause_short_ms_mean", "pause_long_ms_mean", "speech_ratio", "pitch_h
 PAIR_FIELDS = ("verified_text", "poem_type", "speaker_id", "speech_rate", "pitch_shift", "pause_targets")
 PAIR_METRICS = ("file", "round", "style_score", "pitch_hz_std", "pitch_span_st", "pitch_median_hz",
                 "pitch_frames", "pause_short_ms_mean", "pause_long_ms_mean", "pauses", "measured",
-                "max_error_ms", "converged")
+                "max_error_ms", "converged", "internal_gap_count", "internal_gap_ms",
+                "internal_gap_max_ms", "duration_s")
 
 
 def read_metadata(wav):
@@ -45,6 +47,8 @@ def loop_version(meta):
     if not isinstance(rounds, list) or not rounds or not all(isinstance(r, dict) for r in rounds):
         return "unknown"
     if any("pitch_gain" in r for r in rounds):
+        if any("internal_gaps" in r for r in rounds):
+            return "rhythm_pitch_monitor" if meta.get("keep_internal_pauses") else "rhythm_pitch_continuity"
         return "rhythm_pitch"
     if all("rhythm_detail" in r and "pause_events" in r for r in rounds):
         return "rhythm_only"
@@ -70,7 +74,10 @@ def classify_audio_file(file_path: Path, meta=None) -> str:
     if source.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff"}:
         return FULL if meta.get("raw_text") and meta.get("eval_rounds") else OTHER
     if source.suffix.lower() == ".txt" or str(source) == "dify_workflow":
-        return {"rhythm_only": RHYTHM, "rhythm_pitch": PITCH}.get(loop_version(meta), OTHER)
+        version = loop_version(meta)
+        if version.startswith("rhythm_pitch"):
+            return PITCH
+        return RHYTHM if version == "rhythm_only" else OTHER
     return OTHER
 
 
@@ -95,7 +102,11 @@ def _measure_pauses(job, wav):
     job.rhythm_detail = measure_rhythm(samples, sr, job.pause_events, job.pause_targets)
     errors = [abs(e["measured_ms"] - job.pause_targets[e["kind"]])
               for e in job.pause_events if e.get("measured_ms") is not None]
-    return {"pauses": len(job.pause_events), "measured": len(errors),
+    gaps = measure_internal_gaps(samples, sr, job.pause_events)
+    return {"internal_gap_count": len(gaps),
+            "internal_gap_ms": sum(g["gap_ms"] for g in gaps),
+            "internal_gap_max_ms": max((g["gap_ms"] for g in gaps), default=0),
+            "pauses": len(job.pause_events), "measured": len(errors),
             "max_error_ms": round(max(errors), 2) if errors else None, "converged": converged(job)}
 
 
@@ -108,7 +119,9 @@ def _measure_wav(wav, meta, cat, stats):
                pitch_shift=meta.get("pitch_shift"), gain=meta.get("pitch_gain"),
                round=meta.get("best_round"), poem_type=meta.get("poem_type"),
                emotion=meta.get("emotion"), replay_of=meta.get("replay_of"))
-    if cat in (RHYTHM, PITCH, FULL) and meta.get("pause_events"):
+    single = (isinstance(meta.get("phrase_plan"), list) and len(meta["phrase_plan"]) == 1
+              and meta.get("pause_events") == [])
+    if cat in (RHYTHM, PITCH, FULL) and (meta.get("pause_events") or single):
         try:
             row.update(_measure_pauses(Job.model_validate(meta), wav))
         except (ValueError, KeyError, TypeError, RuntimeError) as exc:
@@ -133,6 +146,7 @@ def _pair(before, after, a, b):
     if (not after.get("replay_of") or after["replay_of"] != before.get("job_id")
             or before["job_id"] == after.get("job_id")
             or any(k not in before or before[k] != after.get(k) for k in PAIR_FIELDS)
+            or (before.get("phrase_plan") and before["phrase_plan"] != after.get("phrase_plan"))
             or before.get("custom_ref_audio") or after.get("custom_ref_audio")
             or [e["kind"] for e in before["pause_events"]] != [e["kind"] for e in after["pause_events"]]):
         raise ValueError("Khác nguồn replay, văn bản, giọng, cấu hình hoặc vị trí nghỉ.")
@@ -163,7 +177,9 @@ def match_pairs(rows, metadata, explicit=None):
     for tag in ids:
         after = metadata[tag]
         parent = after.get("replay_of")
-        if explicit is None and (rows[tag]["category"] != PITCH or not parent or after.get("status") != "DONE"):
+        # Bảng gốc cô lập tác động của F0. Dùng --compare cho bản có bước xử lý khoảng lặng.
+        if explicit is None and (rows[tag]["category"] != PITCH or not parent
+                                 or after.get("status") != "DONE" or loop_version(after) != "rhythm_pitch"):
             continue
         try:
             if not isinstance(parent, str) or parent not in metadata:
@@ -247,7 +263,8 @@ def collect_benchmark_data():
     pairs = match_pairs(rows, metadata)
     select_samples(rows, metadata, pairs)
     df = pd.DataFrame(records + list(rows.values()))
-    for col in ("pitch_frames", "round", "pauses", "measured"):
+    for col in ("pitch_frames", "round", "pauses", "measured", "internal_gap_count",
+                "internal_gap_ms", "internal_gap_max_ms"):
         if col in df:
             df[col] = df[col].astype("Int64")
     return df, stats, pairs
@@ -324,7 +341,8 @@ def write_pairs(pairs, report_dir):
         label = "chính" if group.primary.iloc[0] else "riêng"
         print(f"Nhóm {label} • {speaker} {rate}× {shift:+g} st • {len(group)} cặp | "
               f"Score {group.style_score_before.mean():.4f} -> {group.style_score_after.mean():.4f} | "
-              f"F0 std {group.pitch_hz_std_before.mean():.2f} -> {group.pitch_hz_std_after.mean():.2f} Hz")
+              f"F0 std {group.pitch_hz_std_before.mean():.2f} -> {group.pitch_hz_std_after.mean():.2f} Hz | "
+              f"Nghỉ nội bộ ≥250 ms {group.internal_gap_count_before.sum()} -> {group.internal_gap_count_after.sum()}")
 
 
 def compare_replays(paths, report_dir):

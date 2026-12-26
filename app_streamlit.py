@@ -371,6 +371,8 @@ with tab1:
                     custom_pitch = st.slider("Cao độ giọng ngâm (Pitch Shift):", -2.0, 2.0, min(2.0, max(-2.0, float(job.pitch_shift or 0.0))), 0.1)
 
                 st.markdown("---")
+                keep_internal_pauses = st.checkbox("Giữ nguyên khoảng lặng bên trong cụm VieNeu",
+                                                   value=job.keep_internal_pauses)
                 missing_voice = speaker_id == "CUSTOM" and not custom_ref_path
                 if missing_voice:
                     st.warning("Chọn hoặc ghi âm giọng mẫu trước khi tổng hợp.")
@@ -381,6 +383,7 @@ with tab1:
                         job.speaker_id = speaker_id
                         job.custom_ref_audio = custom_ref_path
                         job.upload_drive = upload_drive
+                        job.keep_internal_pauses = keep_internal_pauses
                         final_job = resume_pipeline_after_review(
                             job,
                             edited_text=edited_poem,
@@ -414,6 +417,13 @@ with tab1:
                                "missing_measurement": "Thiếu số đo", "at_bounds": "Đã chạm giới hạn điều chỉnh"}
                     message = f"{reasons.get(job.stop_reason, job.stop_reason)} · Chọn vòng {job.best_round}/{len(job.round_history)}"
                     (st.success if job.converged else st.warning)(message)
+                    if job.phrase_plan:
+                        with st.expander("Điểm ngắt và khoảng lặng trong bản được chọn"):
+                            st.write(" / ".join(text for text, _ in job.phrase_plan))
+                            st.caption(f"Đã rút ngắn {len(job.internal_pause_edits)} khoảng lặng trong cụm. "
+                                       f"Còn {len(job.internal_gaps)} khoảng từ 250 ms cần nghe lại.")
+                            for gap in job.internal_gaps:
+                                st.write(f"Cụm {gap['phrase']} · {gap['time_ms']/1000:.2f} s · {gap['gap_ms']} ms")
                     st.caption("Mốc dòng và khổ lấy từ tập mẫu. Mốc cụm, nửa dòng và cặp câu là tham số thiết kế.")
                     labels = {"pause_half_ms": "Nửa dòng", "pause_clause_ms": "Cụm", "pause_line_ms": "Dòng",
                               "pause_couplet_ms": "Cặp lục bát", "pause_stanza_ms": "Khổ"}

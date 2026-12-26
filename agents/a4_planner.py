@@ -10,7 +10,7 @@ from langchain_core.prompts import ChatPromptTemplate
 
 from agents.a6_eval import reference_stats
 from agents.intonation import MAX_GAIN
-from agents.prosody import BOUNDS, DEFAULT_PAUSES
+from agents.prosody import BOUNDS, DEFAULT_PAUSES, plan_phrases
 from schemas import Job, Status
 
 load_dotenv()
@@ -78,6 +78,8 @@ def initial_plan(job: Job) -> Job:
     st = reference_stats()
     if not (job.verified_text or "").strip():
         raise ValueError("Cần văn bản đã duyệt để lập kế hoạch.")
+    if not (job.replay_of and job.phrase_plan):
+        job.phrase_plan = plan_phrases(job.verified_text, job.poem_type.value)
     job.pause_targets = {
         **DEFAULT_PAUSES,
         "pause_line_ms": st["pause_short_ms_mean"]["target"],

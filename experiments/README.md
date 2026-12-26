@@ -1,5 +1,9 @@
 # Benchmark âm thanh ngâm thơ
 
+[Thử nghiệm rút ngắn khoảng lặng trong cụm VieNeu](continuity/README.md) dùng ba bản có chỉnh cao độ làm đối chứng. Các số liệu dưới đây thuộc thí nghiệm trước đó, đo riêng tác động của bước chỉnh cao độ.
+
+## Thử nghiệm chỉnh cao độ
+
 Ba bài thơ thử với cùng giọng A, tốc độ 0,96× và dịch tông −0,3 bán âm có **Style Score trung bình tăng từ 0,3350 lên 0,3447**. Độ lệch chuẩn F0 trung bình tăng từ 22,23 lên 28,93 Hz. Cả hai phiên bản đều giữ 58/58 vị trí nghỉ trong dung sai ±30 ms.
 
 ![So sánh điểm phong cách và độ lệch chuẩn F0 của từng cặp](figures/fig5_paired_comparison.png)

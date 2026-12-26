@@ -103,6 +103,8 @@ def node_a6_eval(job: Job) -> Job:
         pitch = job.eval_detail.get("pitch_hz_std", {})
         print(f"    F0 std: {pitch.get('value')} Hz | P90–P10: {pitch.get('span_st')} st "
               f"| Hệ số: {job.pitch_gain} | Đạt nhịp: {job.converged}", flush=True)
+        print(f"    Trong cụm: rút ngắn {len(job.internal_pause_edits)} khoảng lặng, "
+              f"còn {len(job.internal_gaps)} khoảng từ 250 ms", flush=True)
         for key, item in job.rhythm_detail.items():
             print(f"    {key}: {item['value']} ms, lệch {item['delta']} ms", flush=True)
     job.save()
@@ -183,10 +185,12 @@ def _new_id(image_path: str) -> str:
 
 
 def run_pipeline(image_path: str, speaker: str = "A", custom_ref_audio: str = None,
-                 interactive: bool = False, upload_drive: bool = True) -> Job:
+                 interactive: bool = False, upload_drive: bool = True,
+                 keep_internal_pauses: bool = False) -> Job:
     return _invoke(app_workflow, Job(
         job_id=_new_id(image_path), image_path=image_path, speaker_id=speaker,
         custom_ref_audio=custom_ref_audio, interactive=interactive, upload_drive=upload_drive,
+        keep_internal_pauses=keep_internal_pauses,
     ))
 
 
@@ -222,7 +226,7 @@ def resume_pipeline_after_review(job: Job, edited_text: str = None,
         job = Job(job_id=_new_id(job.image_path), **job.model_dump(include={
             "image_path", "speaker_id", "custom_ref_audio", "upload_drive", "preprocessed_path",
             "raw_text", "verified_text", "title", "uncertain_words", "ocr_confidence",
-            "emotion", "emotion_reasoning", "speech_rate", "pitch_shift",
+            "emotion", "emotion_reasoning", "speech_rate", "pitch_shift", "keep_internal_pauses",
         }))
     if custom_ref_audio:
         job.custom_ref_audio = custom_ref_audio

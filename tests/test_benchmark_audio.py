@@ -40,6 +40,23 @@ class BenchmarkTest(unittest.TestCase):
         self.assertEqual(bench.classify_audio_file(Path("exp_pc80.wav"), {}), bench.ABLATION)
         self.assertEqual(bench.classify_audio_file(Path("2027_custom_ref.wav"), {}), "Ignore")
 
+    def test_continuity_uses_explicit_comparison_and_keeps_pitch_experiment_separate(self):
+        a, b = sample("old"), sample("new", parent="old")
+        b["round_history"][0]["internal_gaps"] = []
+        self.assertEqual(bench.loop_version(b), "rhythm_pitch_continuity")
+        meta = {"old": a, "new": b}
+        rows = {k: row(m) for k, m in meta.items()}
+        self.assertEqual(rows["new"]["category"], PITCH)
+        with patch.object(bench, "_voice_digest", return_value="same"):
+            self.assertTrue(bench.match_pairs(rows, meta).empty)
+            self.assertEqual(len(bench.match_pairs(rows, meta, explicit=["new"])), 1)
+            b["keep_internal_pauses"] = True
+            self.assertEqual(bench.loop_version(b), "rhythm_pitch_monitor")
+            a["phrase_plan"] = [["trăng sao", ""]]
+            b["phrase_plan"] = [["sao trăng", ""]]
+            with self.assertRaises(ValueError):
+                bench._pair(a, b, rows["old"], rows["new"])
+
     def test_image_requires_ocr_and_evaluation(self):
         job = sample("photo")
         job.update(image_path="tho01.jpg", raw_text="raw")

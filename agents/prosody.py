@@ -15,31 +15,61 @@ BOUNDS = {
 }
 
 
-def split_line(line: str, poem_type: str, even_rhythm: bool = True) -> tuple[list[str], str]:
+# Ưu tiên nhịp quen thuộc khi không có dấu hiệu ngắt sai cụm nghĩa.
+_CUTS = {("luc_bat", 6): (3, 2, 4), ("luc_bat", 8): (4, 2, 6, 3, 5),
+         ("that_ngon", 7): (4, 3)}
+_NUMBERS = set("một hai ba bốn năm sáu bảy tám chín mười trăm nghìn ngàn vạn".split())
+_PREFIX = set("những các mọi mỗi từng mấy chiếc chẳng chưa không rất vẫn đang sẽ đã và của như".split())
+_COMPOUNDS = {
+    "trang trọng", "đầu lòng", "sắc sảo", "mặn mà", "dịu dàng", "nghiêng nước", "nghiêng thành",
+    "đầy đặn", "đoan trang", "nở nang", "tinh thần", "thanh xuân", "thiên nhiên", "quê hương",
+    "đất nước", "dòng sông", "bầu trời", "mặt trời", "sương khói", "mênh mông", "bâng khuâng",
+    "lặng lẽ", "long lanh", "xa xôi", "trăng vàng", "tình yêu", "chúng ta", "bao giờ",
+}
+
+
+def _preferred_cut(words, poem_type):
+    """Luật từ vựng cục bộ. Không tách số từ, từ ghép và tên riêng khi có lựa chọn khác."""
+    candidates = _CUTS.get((poem_type, len(words)), ())
+    for cut in candidates:
+        a, b = words[cut - 1:cut + 1]
+        left, right = a.casefold(), b.casefold()
+        if (left in _PREFIX or (left in _NUMBERS and right not in _NUMBERS)
+                or f"{left} {right}" in _COMPOUNDS or left == right
+                or (a.istitle() and b.istitle())):
+            continue
+        return cut
+    return None
+
+
+def split_line(line: str, poem_type: str, even_rhythm: bool = True, *,
+               semantic: bool = True) -> tuple[list[str], str]:
     # Ưu tiên chỗ ngắt do người viết đánh dấu để tránh cắt ngang cụm nghĩa.
-    clauses = [p.strip(" .!?…") for p in re.split(r"[,;:]", line)]
+    # Dấu / đứng riêng là nhịp người đọc đặt. Không tách các ngày dạng 1/5.
+    separator = r"[,;:]|(?<=\s)/(?=\s)" if semantic else r"[,;:]"
+    clauses = [p.strip(" .!?…") for p in re.split(separator, line)]
     clauses = [p for p in clauses if p]
     if len(clauses) == 1 and even_rhythm:
         words = clauses[0].split()
-        n = len(words)
-        cut = None
-        if poem_type == "luc_bat" and n in (6, 8):
-            cut = n // 2
-        elif poem_type == "that_ngon" and n == 7:
-            cut = 4
+        if semantic:
+            cut = _preferred_cut(words, poem_type)
+        else:
+            # Phát lại đúng kịch bản của cache lập trước khi có luật cụm nghĩa.
+            cut = _CUTS.get((poem_type, len(words)), (None,))[0]
         if cut:
             return [" ".join(words[:cut]), " ".join(words[cut:])], "pause_half_ms"
     return clauses, "pause_clause_ms"
 
 
-def plan_phrases(text: str, poem_type: str, even_rhythm: bool = True) -> list[tuple[str, str]]:
+def plan_phrases(text: str, poem_type: str, even_rhythm: bool = True, *,
+                 semantic: bool = True) -> list[tuple[str, str]]:
     """Mỗi cụm kèm loại nghỉ theo sau. Không tạo khoảng lặng sau cụm cuối."""
     stanzas = []
     for block in re.split(r"\n[ \t]*\n+", text.replace("\r\n", "\n").strip()):
         lines = []
         for line in block.splitlines():
             clean = re.sub(r"\(\s*\d+\s*\)|\[\?\]", "", line).strip()
-            chunks, kind = split_line(clean, poem_type, even_rhythm)
+            chunks, kind = split_line(clean, poem_type, even_rhythm, semantic=semantic)
             if chunks:
                 lines.append((chunks, kind))
         if lines:
