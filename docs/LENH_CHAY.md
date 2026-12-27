@@ -1,8 +1,16 @@
-# Lệnh chạy từng module
+# Lệnh chạy dự án ngâm thơ trên Windows
 
-[Trang chính](../README.md) · [Đặc tả và sơ đồ](DAC_TA_HE_THONG.md) · [Cài đặt](#cai-dat) · [A1–A7](#tac-nhan) · [Chạy toàn hệ thống](#he-thong) · [Đo lại](#do-lai) · [Dify](#dify) · [Báo cáo](#bao-cao)
+[Trang chính](../README.md) · [Cài đặt](#cai-dat) · [A1–A7](#tac-nhan) · [Chạy toàn hệ thống](#he-thong) · [Đọc kết quả](#do-lai) · [Dify](#dify) · [Benchmark](#bao-cao) · [Gỡ lỗi](#go-loi)
 
-Các ví dụ dùng **PowerShell trên Windows**. Mở VS Code tại thư mục chứa `main.py`, chọn **Terminal → New Terminal**. Chạy các lệnh từ thư mục này. Mỗi khối có thể sao chép riêng sau khi khai báo các biến dùng chung. Không cần kích hoạt môi trường bằng `Activate.ps1`.
+Mở thư mục chứa `main.py` trong VS Code, chọn **Terminal → New Terminal → PowerShell**. Sao chép cả khối lệnh, kể cả dấu `&` trước `$py`. Các ký hiệu `PS>` và `>>` do terminal hiển thị, bạn không cần gõ. Cách gọi trực tiếp Python dưới đây dùng được cả khi chưa kích hoạt `venv`.
+
+| Bạn muốn làm gì? | Bắt đầu ở đâu? |
+|---|---|
+| Nghe thử từ TXT, không dùng Gemini hay Drive | [Demo ngoại tuyến](#demo) sau khi đã chuẩn bị giọng và mô hình |
+| Đọc từ ảnh, duyệt lời hoặc dùng giao diện | [CLI và Streamlit](#tu-anh) |
+| Tìm chỗ nghỉ sai, so vòng đầu với bản chọn | [Bảng từng vòng](#do-lai) · [Cách A4–A6 chọn bản](../HUONG_DAN_NHIP_THO.md#chon-ban) |
+| Thử giảm tiếng gắt hoặc rút khoảng lặng giữa các tiếng | [Làm mềm WAV](#mem-wav) · [So sánh với cùng cụm giọng](../HUONG_DAN_NHIP_THO.md#so-sanh) |
+| Chạy FastAPI và theo dõi tác vụ Dify | [Hai cửa sổ PowerShell](#dify) · [Theo dõi bằng mã phiên](#trang-thai) |
 
 <a id="cai-dat"></a>
 ## 1. Chuẩn bị
@@ -15,9 +23,10 @@ Set-Location -LiteralPath .\Agentic
 code .
 ```
 
-**Khai báo một lần trong mỗi cửa sổ PowerShell** đang ở thư mục gốc dự án.
+**Khai báo lại trong mỗi terminal** tại thư mục gốc. Biến của cửa sổ trước không tự chuyển sang cửa sổ mới.
 
 ```powershell
+if (!(Test-Path -LiteralPath '.\main.py')) { throw 'Hãy mở terminal ở thư mục chứa main.py.' }
 $py = '.\venv\Scripts\python.exe'
 $tts = '.\venv_tts\Scripts\python.exe'
 $img = 'data/samples/tho01.png'
@@ -46,7 +55,17 @@ py -3.12 -m venv venv_tts
 & $py -X utf8 -B -m unittest discover -s tests -v
 ```
 
-`tests/test_feedback.py` dùng giọng giả lập và thư mục tạm cho các phiên thử. Có thể chạy bộ này sau khi cài `venv`, trước khi tải VieNeu hay cấu hình Gemini. Các tệp `test_*.py` ở thư mục gốc là tiện ích chạy riêng, một số gọi dịch vụ thật.
+Có thể chạy riêng dòng `unittest` khi mới cài `venv`. Bộ `tests/` kiểm tra nhịp, chia cụm, cao độ, khoảng lặng, độ mềm, điều phối và benchmark bằng dữ liệu thử. Các tệp `test_*.py` ở thư mục gốc có thể gọi dịch vụ thật hoặc ghi tệp.
+
+Nếu đang kiểm tra riêng một chức năng, chọn từng dòng phù hợp.
+
+```powershell
+& $py -X utf8 -B -m unittest discover -s tests -k RhythmTest -v
+& $py -X utf8 -B -m unittest discover -s tests -k IntonationTest -v
+& $py -X utf8 -B -m unittest discover -s tests -k ContinuityTest -v
+& $py -X utf8 -B -m unittest discover -s tests -k SoftnessTest -v
+& $py -X utf8 -B -m unittest discover -s tests -k BenchmarkTest -v
+```
 
 ### Cấu hình theo nhu cầu
 
@@ -54,7 +73,7 @@ py -3.12 -m venv venv_tts
 |---|---|
 | `GEMINI_API_KEY` | Đặt trong `.env` cục bộ cho OCR và các bước dùng Gemini. `test_env.py` chỉ in tình trạng và độ dài khóa |
 | `GEMINI_MODEL` | Tên mô hình hỗ trợ đọc ảnh và đầu ra có cấu trúc mà tài khoản được phép dùng. Nên chỉ định vì giá trị mặc định trong A1 và A2/A4 khác nhau |
-| `MAX_STYLE_RETRIES` | Số nguyên không âm. Mặc định 3 lượt sửa. Đặt 0 nếu muốn đo duy nhất bản đầu |
+| `MAX_STYLE_RETRIES` | Mặc định 3 lượt sửa dùng chung cho nhịp và ngữ điệu, tối đa 4 vòng kể cả bản đầu. Đặt `0` để chỉ chạy vòng đầu |
 | `LANGSMITH_TRACING`, `LANGCHAIN_TRACING_V2` | Đặt `false` khi không dùng truy vết. `demo_rhythm.py` tự tắt cả truy vết và đọc `.env`, nên truyền cấu hình thử bằng biến môi trường của tiến trình |
 | `DIFY_API_KEY`, `DIFY_IMAGE_HOSTS` | Khóa dùng chung và danh sách tên máy chủ ảnh được phép, phân cách bằng dấu phẩy. Chỉ cần danh sách khi nhận URL |
 | `credentials.json`, `token.json` | OAuth cho A7 tại thư mục gốc. Lần đầu cần tệp thông tin ứng dụng và đăng nhập trình duyệt. Giữ cả hai ngoài Git |
@@ -153,7 +172,7 @@ if ($LASTEXITCODE -ne 0) { throw 'A3 phân cụm thất bại.' }
 & $py -X utf8 -m agents.a3_profile
 ```
 
-Kết quả theo thứ tự là `style_features.json`, `speakers.json`, `style_profile_A.json` và `style_profile_B.json`. A4 và A6 đọc tệp đầu tiên.
+Kết quả theo thứ tự là `style_features.json`, `speakers.json`, `style_profile_A.json` và `style_profile_B.json`. [A4 và A6](DAC_TA_HE_THONG.md#vong-phan-hoi) lấy mốc từ tệp đầu tiên. Hàm `reference_stats()` bỏ các tệp có tên bắt đầu bằng 11–14. Khi tính mốc nghỉ, hàm chỉ giữ mẫu có ít nhất 5 khoảng nghỉ ngắn.
 
 ### A4 · Lập kế hoạch và xem cách chia cụm
 
@@ -164,7 +183,6 @@ Kết quả theo thứ tự là `style_features.json`, `speakers.json`, `style_p
 import sys
 from pathlib import Path
 from agents import a2_verifier, a4_planner
-from agents.prosody import plan_phrases
 from schemas import Job
 p = Path(sys.argv[1])
 j = Job(job_id='a4', image_path=str(p), raw_text=p.read_text(encoding='utf-8-sig'), emotion='manual')
@@ -172,8 +190,8 @@ a2_verifier.run(j, use_llm=False)
 a4_planner.initial_plan(j)
 print(j.poem_type.value, j.emotion, j.speech_rate, j.pitch_shift)
 print(j.pause_targets)
-for phrase, kind in plan_phrases(j.verified_text, j.poem_type.value):
-    print(phrase, kind)
+for i, (phrase, kind) in enumerate(j.phrase_plan, 1):
+    print(i, phrase, kind or '(hết bài)')
 "@ | & $py -X utf8 - $txt
 ```
 
@@ -192,14 +210,30 @@ New-Item -ItemType Directory -Force -Path outputs | Out-Null
 & $tts -X utf8 agents/a5_synth.py $txt $ref outputs/a5.wav 360 2235 80 1200 200 1
 ```
 
-Để dùng `agents/a5_run.py` với nhận diện thể thơ, xử lý tốc độ, cao độ, lưu cụm giọng và đo lại, chạy `demo_rhythm.py` ở mục 3. Tùy chọn `--parts` là giao diện nội bộ giữa hai môi trường.
+Lệnh này đã xử lý khoảng lặng trong cụm, chỉ xuất WAV. Để thử điều chỉnh nhịp, mở rộng cao độ, làm mềm và lưu JSON, dùng [demo A4–A6](#demo). `--parts` chỉ dùng để truyền cụm giọng giữa hai môi trường.
 
-### A6 · Đánh giá tệp WAV
+<a id="mem-wav"></a>
+### A5 · Làm mềm một WAV đã xuất
 
-Dùng kết quả A5 hoặc đổi `$wav` thành đường dẫn bản thu khác. Lệnh đầu chấm phong cách toàn bài, lệnh sau in danh sách các khoảng nghỉ theo năng lượng. Muốn đo từng vị trí theo loại phải có cả mốc A5 trong JSON, xem [mục 4](#do-lai).
+Chọn **WAV thành phẩm** mono 48 kHz trong `outputs/`, kèm JSON trùng tên và đúng mốc cụm. Khi được hỏi, dán đường dẫn thật, không kèm dấu nháy. Lệnh tạo WAV mới trong thư mục con `softness/`, giữ nguyên bản gốc và JSON. Lệnh này không chạy lại A6.
 
 ```powershell
-$wav = 'outputs/a5.wav'
+$wav = Read-Host 'Đường dẫn WAV thành phẩm'
+if (!(Test-Path -LiteralPath $wav -PathType Leaf)) { throw 'Không tìm thấy WAV.' }
+if (!(Test-Path -LiteralPath ([IO.Path]::ChangeExtension($wav, '.json')))) { throw 'Thiếu JSON cùng tên.' }
+& $py -X utf8 -m agents.softness $wav --softness 0.65
+```
+
+Để so hai mức làm mềm trên cùng nguồn, dùng [`--replay`](../HUONG_DAN_NHIP_THO.md#so-sanh). Chạy hậu xử lý trên bản đã mềm sẽ cộng thêm tác động vào tín hiệu hiện tại.
+
+### A6 · Chấm một tệp WAV
+
+Lệnh đầu chấm phong cách toàn bài. Lệnh sau in khoảng nghỉ theo năng lượng. Cả hai cần đường dẫn tệp có thật. Xem [mục 4](#do-lai) để đọc nhịp từng vị trí từ JSON.
+
+```powershell
+Get-ChildItem -LiteralPath '.\outputs' -Filter '*.wav' -File | Select-Object -ExpandProperty Name
+$wav = Read-Host 'Đường dẫn tới WAV, ví dụ outputs/a5.wav'
+if (!(Test-Path -LiteralPath $wav -PathType Leaf)) { throw 'Kiểm tra tên WAV và thư mục outputs.' }
 & $py -X utf8 -m agents.a6_eval $wav
 & $py -X utf8 diag_gaps.py $wav
 ```
@@ -229,27 +263,37 @@ Tiện ích cũ `& $py -X utf8 test_a7.py` tự chọn tệp đứng cuối khi 
 <a id="he-thong"></a>
 ## 3. Chạy toàn hệ thống
 
-### A2 bằng luật và vòng A4–A5–A6 ngoại tuyến
+<a id="demo"></a>
+### Demo ngoại tuyến từ TXT
 
-Sau khi cài mô hình và có `ref_A.wav`, chạy ví dụ này. Lệnh in lý do dừng, vòng chọn, đường dẫn WAV và JSON. Không cần khóa Gemini hoặc Drive.
-
-```powershell
-& $py -X utf8 demo_rhythm.py $txt --speaker A --rate 0.96 --pitch -0.3
-```
-
-Để phát lại cùng cụm giọng, dùng JSON của một **demo cùng văn bản, giọng, tốc độ và cao độ**. Giữ tệp `voice_*.npz` của bản gốc. `--replay` tạo phiên mới và dừng nếu không khớp.
+Dùng giọng A và mô hình đã tải ở mục 1. Lệnh chạy A2 bằng luật, đặt sẵn cảm xúc, lặp A4–A5–A6 và lưu kết quả cục bộ. Hai dòng cuối in đường dẫn WAV và JSON. Lưu lại đường dẫn JSON để kiểm tra hoặc phát lại.
 
 ```powershell
-$original = Read-Host 'Đường dẫn JSON của demo tho02 ở trên'
-& $py -X utf8 demo_rhythm.py $txt --speaker A --rate 0.96 --pitch -0.3 --replay $original
+& $py -X utf8 demo_rhythm.py $txt --speaker A --rate 0.96 --pitch -0.3 --softness 0.65
 ```
 
-Muốn khảo sát riêng bản đầu, chạy `$env:MAX_STYLE_RETRIES = '0'` trước lệnh demo trong một terminal mới. Đóng terminal đó khi xong để không ảnh hưởng các lần chạy sau.
+| Tùy chọn | Tác dụng |
+|---|---|
+| Không truyền đối số cho `demo_rhythm.py` | Dùng `tho01.txt`, giọng A, tốc độ 1× và tông 0 |
+| `--rate 0.96 --pitch -0.3` | Đặt tốc độ và dịch tông toàn bài theo bán âm. A4 tự quyết định có thử mở rộng ngữ điệu hay không |
+| `--softness 0.65` | Mặc định 0,65. Nhập số từ 0 đến 1 bằng dấu chấm. Đặt 0 để tắt làm mềm |
+| `--keep-internal-pauses` | Giữ khoảng lặng gốc trong cụm. A6 vẫn đánh dấu khoảng từ 250 ms. Mặc định A5 rút ngắn khi đủ điều kiện |
+| `--replay` | Nhận JSON demo cũ và tạo phiên mới từ cùng các cụm giọng. Dùng [quy trình nghe A/B](../HUONG_DAN_NHIP_THO.md#so-sanh) để thay một yếu tố |
 
+Muốn đo riêng lượt đầu, đặt `$env:MAX_STYLE_RETRIES = '0'` trong một terminal riêng trước khi chạy demo. Đóng terminal đó khi xong. Demo tắt việc đọc `.env`.
+
+<a id="tu-anh"></a>
 ### CLI từ ảnh
 
 ```powershell
-& $py -X utf8 main.py $img A --interactive --local
+if (!$img -or !(Test-Path -LiteralPath $img -PathType Leaf)) { throw 'Khai báo lại đường dẫn ảnh ở mục 1.' }
+& $py -X utf8 main.py $img A --interactive --local --softness 0.65
+```
+
+Đối số đầu là đường dẫn ảnh, đối số thứ hai là mã giọng. Nếu chưa khai báo biến, có thể dùng trực tiếp dòng sau thay cho khối trên.
+
+```powershell
+.\venv\Scripts\python.exe -X utf8 main.py "data/samples/tho01.png" A -i --local --softness 0.65
 ```
 
 Nhấn Enter để duyệt hoặc nhập `e`, dán bài thơ mới rồi gõ `END` trên một dòng riêng. Bỏ `--interactive` để chạy liên tục. Đổi `A` thành `B` nếu đã chuẩn bị giọng B. `--local` tắt Drive nhưng vẫn có thể gọi Gemini. Nếu bỏ `--local` và đã có OAuth, hệ thống có thể tự tải kết quả lên Drive.
@@ -260,7 +304,7 @@ Nhấn Enter để duyệt hoặc nhập `e`, dán bài thơ mới rồi gõ `EN
 & $py -X utf8 -m streamlit run app_streamlit.py --server.address 127.0.0.1
 ```
 
-Mở địa chỉ terminal in ra, thường là `http://127.0.0.1:8501`. Chọn ảnh, duyệt lời, chọn giọng, điều chỉnh tốc độ và cao độ rồi nghe bản chọn. Dừng máy chủ bằng Ctrl+C.
+Mở địa chỉ terminal in ra, thường là `http://127.0.0.1:8501`. Chọn ảnh, duyệt lời, chọn giọng và chỉnh tốc độ, tông, **Độ mềm của tiếng cao** hoặc **Giữ nguyên khoảng lặng bên trong cụm VieNeu**. Sau khi ngâm, mở **Điểm ngắt và khoảng lặng trong bản được chọn** và xem bảng từng vòng. Dừng máy chủ bằng Ctrl+C.
 
 Để in sơ đồ Mermaid từ hai đồ thị LangGraph hiện hành mà không chạy tác nhân, dùng lệnh sau.
 
@@ -275,14 +319,15 @@ Trong **Terminal → Run Task** có ba tác vụ từ [tasks.json](../.vscode/ta
 - **NCKH: Mở Streamlit** khởi động giao diện cục bộ.
 
 <a id="do-lai"></a>
-## 4. Xem vòng chọn và tính lại sai số
+## 4. Đọc kết quả từng vòng
 
-Dùng JSON của một lần chạy có `round_history`. Đoạn lệnh chỉ đọc dữ liệu đã lưu. `MAE_ms` là trung bình trị tuyệt đối của sai số trên từng vị trí đo được. Khi so sánh, kiểm tra cột `measured` bằng `total`. Cột `within_30ms` đếm số vị trí nằm trong dung sai.
+Dán đường dẫn JSON vừa được demo in ra. Khối này tính lại sai số từ các số đo đã lưu, giữ nguyên WAV. Mỗi hàng ứng với một lần chạy A6. `within_30ms` đếm vị trí đạt dung sai, `MAE_ms` là sai số tuyệt đối trung bình trên các vị trí đã đo. Đối chiếu `measured` với `total` trước khi đọc MAE.
 
 ```powershell
 $jobFile = Read-Host 'Đường dẫn JSON kết quả'
-$j = Get-Content -LiteralPath $jobFile -Raw -Encoding UTF8 | ConvertFrom-Json
-$j | Select-Object status,stop_reason,converged,best_round,best_style_round,audio_path,errors
+$j = Get-Content -LiteralPath $jobFile -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json
+if (!$j.round_history) { throw 'Phiên này chưa có lịch sử vòng.' }
+$j | Format-List status,stop_reason,converged,best_round,best_style_round,pitch_gain,pitch_improved,softness,audio_path,errors
 $rows = foreach ($r in $j.round_history) {
     $diff = @(foreach ($event in $r.pause_events) {
         $goal = $j.pause_targets.($event.kind)
@@ -294,53 +339,85 @@ $rows = foreach ($r in $j.round_history) {
     [PSCustomObject]@{
         round = $r.round
         measured = $diff.Count
-        total = @($r.pause_events).Count
+        total = $r.pause_events.Count
         within_30ms = @($diff | Where-Object { $_ -le 30 }).Count
-        MAE_ms = if ($diff.Count) { [Math]::Round($m.Average,2) }
-        max_ms = if ($diff.Count) { [Math]::Round($m.Maximum,2) }
+        MAE_ms = $(if ($diff.Count) { [Math]::Round($m.Average,2) })
+        max_ms = $(if ($diff.Count) { [Math]::Round($m.Maximum,2) })
+        gain = $r.pitch_gain
+        F0_std_Hz = $r.eval_detail.pitch_hz_std.value
         style = $r.style_score
+        chosen = $r.round -eq $j.best_round
     }
 }
 $rows | Format-Table -AutoSize
-$j.rhythm_detail | ConvertTo-Json -Depth 5
 ```
 
-Khi gộp nhiều bài, lấy tổng sai số tuyệt đối chia cho tổng số vị trí đo được. Đừng lấy trung bình các MAE từng bài nếu số vị trí khác nhau.
+Dùng tiếp `$j` ở cùng cửa sổ để xem nhóm nghỉ, điểm cần nghe và cụm đã giảm lực của **bản chọn**. Danh sách trống có thể là kết quả hợp lệ.
+
+```powershell
+$j.rhythm_detail | ConvertTo-Json -Depth 5
+$j.pause_events | Format-Table kind,command_ms,measured_ms
+$j.internal_gaps | Format-Table phrase,time_ms,gap_ms
+$j.internal_pause_edits | Format-Table phrase,start_ms,gap_ms,removed_ms
+$j.softness_edits | Format-Table phrase,level_db,presence_db
+```
+
+`best_round` là vòng đã xuất. `best_style_round` chỉ xác định vòng có điểm cao nhất. Xem [điều kiện chọn bản](../HUONG_DAN_NHIP_THO.md#chon-ban). Khi gộp nhiều bài, chia tổng sai số tuyệt đối cho tổng số vị trí đo được.
 
 <a id="dify"></a>
 ## 5. FastAPI và Dify
 
-### Khởi động và kiểm tra
+### Bước 1 · Chạy máy chủ ở terminal 1
 
-Trong cửa sổ 1, khai báo `$py` như mục 1. Dùng một tiến trình để tra trạng thái công việc nền. Mặc định máy chủ dưới đây chỉ lắng nghe tại máy.
+Giữ cửa sổ này mở. Dùng một tiến trình, tránh `--reload` vì trạng thái nền nằm trong bộ nhớ của tiến trình.
 
 ```powershell
-& $py -X utf8 -m uvicorn dify_api:app --host 127.0.0.1 --port 8000
+.\venv\Scripts\python.exe -X utf8 -m uvicorn dify_api:app --host 127.0.0.1 --port 8000
 ```
 
-Trong cửa sổ 2, mở cùng thư mục và khai báo lại các biến ở mục 1. Nếu máy chủ dùng `DIFY_API_KEY`, bảo đảm tiến trình PowerShell của máy khách cũng có biến này. Tệp `.env` được Python đọc riêng. Có thể đặt biến cho cửa sổ 2 bằng lệnh `$env:DIFY_API_KEY = [Net.NetworkCredential]::new('', (Read-Host 'DIFY_API_KEY' -AsSecureString)).Password`. Không in giá trị khóa.
+### Bước 2 · Kiểm tra và tạo hàm ở terminal 2
+
+Mở cùng thư mục, chạy lại khối khai báo ở [mục 1](#cai-dat). Từ đây giữ nguyên **terminal 2**. Hàm dưới đây chỉ gọi máy cục bộ. Python tìm khóa trong môi trường trước, sau đó đọc `.env`. Không in `$headers` và không dán giá trị khóa vào lệnh.
 
 ```powershell
 $base = 'http://127.0.0.1:8000'
+Invoke-RestMethod -Uri "$base/health" -TimeoutSec 10 -ErrorAction Stop
 $headers = @{}
-if ($env:DIFY_API_KEY) { $headers['X-API-Key'] = $env:DIFY_API_KEY }
-Invoke-RestMethod -Uri "$base/health"
+$key = & $py -X utf8 -c "import os; from dotenv import load_dotenv; load_dotenv('.env'); print(os.getenv('DIFY_API_KEY') or '')"
+if ($LASTEXITCODE -ne 0) { throw 'Không đọc được cấu hình.' }
+if ($key) { $headers['X-API-Key'] = $key }
+Remove-Variable key
 function Invoke-PoetryPost([string]$Route, [hashtable]$Data) {
-    $json = $Data | ConvertTo-Json -Depth 8 -Compress
+    $json = $Data | ConvertTo-Json -Depth 2 -Compress
     $bytes = [Text.Encoding]::UTF8.GetBytes($json)
-    Invoke-RestMethod -Uri "$base/api/$Route" -Method Post -Headers $headers -ContentType 'application/json; charset=utf-8' -Body $bytes -ErrorAction Stop
+    $timeout = if ($Route -eq 'synth-eval') { 2100 } else { 60 }
+    Invoke-RestMethod -Uri "$base/api/$Route" -Method Post -Headers $headers -ContentType 'application/json; charset=utf-8' -Body $bytes -TimeoutSec $timeout -ErrorAction Stop
 }
 ```
 
-`/health` cho biết có Python TTS và hồ sơ tham chiếu trên máy chủ hay chưa. Khi đã cấu hình khóa, mọi đường dẫn khác kể cả tải WAV đều yêu cầu `X-API-Key`.
+`/health` trả `status`, `tts_python_exists` và `style_profile_exists`. Hai cờ này kiểm tra đường dẫn. Việc nạp VieNeu và quyền gọi API cần kiểm tra riêng. Máy chủ không khai báo trang `/`, nên mở địa chỉ gốc có thể gặp 404. Khi đặt khóa, mọi đường dẫn ngoài `/health` đều yêu cầu `X-API-Key`.
 
-### Tiền xử lý ảnh, kiểm luật và lập kế hoạch
+### Tùy chọn · Tiền xử lý ảnh
 
-Ví dụ gửi ảnh trực tiếp cần **PowerShell 7** cho `-Form`. Đầu ra là ảnh PNG đã làm sạch. OCR tiếp theo do Dify hoặc dịch vụ riêng đảm nhiệm. Mỗi ảnh tối đa 16 MiB.
+Bỏ qua mục này nếu thử bằng TXT. Khối dưới dùng `httpx` trong `venv` để gửi trường `file` từ cả PowerShell 5.1 và 7. API trả PNG đã làm sạch, tối đa 16 MiB cho ảnh đầu vào. Dify hoặc dịch vụ OCR đọc chữ ở bước kế tiếp.
 
 ```powershell
-New-Item -ItemType Directory -Force -Path outputs | Out-Null
-Invoke-RestMethod -Method Post -Uri "$base/api/preprocess" -Headers $headers -Form @{ file = Get-Item -LiteralPath $img } -OutFile 'outputs/dify_clean.png'
+@"
+import os, sys
+from pathlib import Path
+import httpx
+from dotenv import load_dotenv
+load_dotenv('.env')
+key = os.getenv('DIFY_API_KEY')
+headers = {'X-API-Key': key} if key else {}
+with open(sys.argv[1], 'rb') as image:
+    res = httpx.post('http://127.0.0.1:8000/api/preprocess', files={'file': image}, headers=headers, timeout=60, trust_env=False)
+res.raise_for_status()
+out = Path('outputs/dify_clean.png')
+out.parent.mkdir(exist_ok=True)
+out.write_bytes(res.content)
+print(out)
+"@ | & $py -X utf8 - $img
 ```
 
 Nếu dùng `POST /api/preprocess-url`, phải đặt `DIFY_IMAGE_HOSTS` tại máy chủ với đúng tên miền tin cậy. API không đi theo chuyển hướng. Trường JSON duy nhất là `image_url`. Có thể thay lệnh gửi tệp bằng khối này.
@@ -352,15 +429,21 @@ New-Item -ItemType Directory -Force -Path outputs | Out-Null
 Invoke-RestMethod -Method Post -Uri "$base/api/preprocess-url" -Headers $headers -ContentType 'application/json' -Body $bytes -OutFile 'outputs/dify_clean.png'
 ```
 
-Ví dụ tiếp dùng sẵn văn bản chuẩn `tho02` thay cho kết quả OCR. Nếu xử lý ảnh thật, thay `$text` bằng văn bản OCR rồi duyệt các cờ cảnh báo trước khi tổng hợp.
+### Bước 3 · Kiểm tra lời và tạo yêu cầu mới
+
+Ví dụ dùng TXT chuẩn `tho02`. Giữ `.ToString()` ở dòng đầu. Trên Windows PowerShell 5.1, `Get-Content -Raw` có thể đính kèm thuộc tính tệp và khiến `ConvertTo-Json` biến lời thơ thành một đối tượng. API cần `raw_text` là chuỗi. Với văn bản OCR, đọc `flags` và duyệt `cleaned_text` trước khi lập kế hoạch. Nếu sửa lời, chạy lại bước kiểm tra với văn bản đã sửa.
 
 ```powershell
-$text = Get-Content -LiteralPath $txt -Raw -Encoding UTF8
+$text = (Get-Content -LiteralPath $txt -Raw -Encoding UTF8 -ErrorAction Stop).ToString()
 $check = Invoke-PoetryPost 'verify-rules' @{ raw_text = $text }
-$check | Select-Object poem_type,line_count,stanza_count,flags,needs_llm_fix
+$check | Format-List poem_type,line_count,stanza_count,flags,needs_llm_fix,cleaned_text
+```
+
+Chạy khối này **một lần cho mỗi bài mới** sau khi duyệt. `plan-init` trả mốc dòng và khổ. Máy chủ khởi tạo ba loại nghỉ còn lại.
+
+```powershell
 $approved = $check.cleaned_text
 $plan = Invoke-PoetryPost 'plan-init' @{ verified_text = $approved; poem_type = $check.poem_type }
-$plan
 $request = @{
     verified_text = $approved
     speaker_id = 'A'
@@ -369,44 +452,87 @@ $request = @{
     pitch_shift = -0.3
     pause_line_ms = $plan.pause_line_ms
     pause_stanza_ms = $plan.pause_stanza_ms
+    softness = 0.65
+    keep_internal_pauses = $false
     retries = 0
 }
 ```
 
-### Tổng hợp và phản hồi đồng bộ
+### Bước 4 · Chạy đến khi máy chủ yêu cầu dừng
 
-Dùng `$request` vừa tạo. Máy chủ tính phần bù từng vị trí. Máy khách cần giữ nguyên bài và chuyển tiếp toàn bộ `next_params`. Tải WAV sau khi vòng lặp dừng.
+Dán **toàn bộ khối** một lần. Mặc định chạy nền và in tiến độ mỗi 3 giây. Đổi `$background` thành `$false` trước khi chạy nếu muốn gọi đồng bộ qua `/api/synth-eval`. Khi đó mỗi lượt chờ đến khi có kết quả. Chỉ chọn một cách cho một phiên.
 
 ```powershell
+$background = $true
+if (!$request.verified_text) { throw 'Cần tạo yêu cầu ở bước 3 hoặc khôi phục theo hướng dẫn bên dưới.' }
+$pending = $request
+$request = $null
+$out = $null
 do {
-    $out = Invoke-PoetryPost 'synth-eval' $request
-    $out | Select-Object job_id,should_retry,stop_reason,best_round,last_style_score,style_score
+    Write-Host 'Đang gửi vòng' ($pending.retries + 1)
+    if ($background) {
+        $task = Invoke-PoetryPost 'synth-eval-start' $pending
+        $jobId = $task.job_id
+        if (!$jobId) { throw 'Máy chủ chưa trả job_id.' }
+        Write-Host 'Mã phiên' $jobId
+        $limit = (Get-Date).AddMinutes(35)
+        do {
+            Start-Sleep -Seconds 3
+            $out = Invoke-RestMethod -Uri "$base/api/synth-eval-status/$jobId" -Headers $headers -TimeoutSec 30 -ErrorAction Stop
+            Write-Host (Get-Date -Format 'HH:mm:ss') $out.status
+        } while ($out.status -eq 'RUNNING' -and (Get-Date) -lt $limit)
+    } else {
+        $out = Invoke-PoetryPost 'synth-eval' $pending
+    }
+    if ($out.status -eq 'FAILED') { throw $out.error }
+    if ($out.status -ne 'DONE') { throw "Kiểm tra lại mã $jobId trước khi gửi tiếp." }
+    $out | Format-List job_id,should_retry,stop_reason,best_round,last_style_score,style_score,last_pitch_gain,pitch_gain
     if ($out.should_retry) {
-        $request.job_id = $out.job_id
-        $request.retries += 1
+        $pending.job_id = $out.job_id
+        $pending.retries += 1
         foreach ($p in $out.next_params.PSObject.Properties) {
-            $request[$p.Name] = $p.Value
+            $pending[$p.Name] = $p.Value
         }
     }
 } while ($out.should_retry)
-New-Item -ItemType Directory -Force -Path outputs | Out-Null
-Invoke-RestMethod -Uri "$base$($out.audio_endpoint)" -Headers $headers -OutFile "outputs/download_$($out.job_id).wav"
 ```
 
-### Tùy chọn chạy nền
+`DONE` xác nhận xong **một lượt**. Khi `should_retry = true`, khối trên giữ mã phiên, tăng `retries` đúng một và chuyển cả năm trường `next_params`. Dù nhịp đã đạt, hệ thống vẫn có thể thử ngữ điệu. Xem [dữ liệu lượt vừa thử và bản chọn](DAC_TA_HE_THONG.md#dify).
 
-Khởi tạo lại `$request` từ khối kiểm luật trước khi thử cách này cho bài mới. Khối sau chạy **một vòng** với giới hạn chờ 35 phút tại máy khách. Nếu `should_retry` là true, cập nhật `$request` như trong vòng lặp trên rồi gọi lại. Thời gian chờ của máy khách hết không hủy quá trình trên máy chủ.
+### Bước 5 · Lưu bản được chọn
 
 ```powershell
-$task = Invoke-PoetryPost 'synth-eval-start' $request
-$limit = (Get-Date).AddMinutes(35)
-do {
-    Start-Sleep -Seconds 3
-    $out = Invoke-RestMethod -Uri "$base/api/synth-eval-status/$($task.job_id)" -Headers $headers -ErrorAction Stop
-} while ($out.status -eq 'RUNNING' -and (Get-Date) -lt $limit)
-if ($out.status -eq 'FAILED') { throw $out.error }
-if ($out.status -ne 'DONE') { throw 'Còn chạy. Kiểm tra trạng thái trước khi gửi lượt mới.' }
-$out | Select-Object job_id,should_retry,stop_reason,best_round,audio_endpoint
+if ($out.status -ne 'DONE' -or $out.should_retry -ne $false -or !$out.audio_endpoint) { throw 'Phiên chưa kết thúc.' }
+New-Item -ItemType Directory -Force -Path outputs | Out-Null
+$dest = "outputs/download_$($out.job_id).wav"
+Invoke-RestMethod -Uri "$base$($out.audio_endpoint)" -Headers $headers -OutFile $dest -TimeoutSec 120 -ErrorAction Stop
+Get-Item -LiteralPath $dest | Select-Object FullName,Length
+```
+
+<a id="trang-thai"></a>
+### Nếu mất kết nối khi chạy nền
+
+Hết 35 phút hoặc nhấn Ctrl+C ở terminal 2 chỉ dừng chờ tại máy khách. **Kiểm tra trước khi gửi lại.** Trong terminal mới, chạy lại khai báo ở mục 1 và bước 2, sau đó nhập mã đã in ở bước 4. Khối này chỉ đọc trạng thái.
+
+```powershell
+$jobId = (Read-Host 'Nhập job_id đã nhận').Trim()
+if ($jobId -notmatch '^[A-Za-z0-9_-]+$') { throw 'Mã phiên trống hoặc không hợp lệ.' }
+$out = $null
+$out = Invoke-RestMethod -Uri "$base/api/synth-eval-status/$jobId" -Headers $headers -TimeoutSec 30 -ErrorAction Stop
+$out | Format-List status,job_id,error,should_retry,stop_reason,best_round,audio_endpoint
+```
+
+Nếu còn `RUNNING`, chờ rồi tra lại. Khi `DONE` và `should_retry = false`, dùng bước 5. Nếu `DONE` và `should_retry = true`, có thể khôi phục yêu cầu từ JSON **trên máy chạy API**. Chỉ dùng khi vòng lặp cũ đã dừng ở máy khách. Chạy khối dưới rồi tiếp tục từ **bước 4**.
+
+```powershell
+if ($out.status -ne 'DONE' -or !$out.should_retry -or $out.job_id -ne $jobId) { throw 'Chưa cần gửi lượt tiếp.' }
+$prev = Get-Content -LiteralPath "outputs/$jobId.json" -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json
+if ($prev.image_path -ne 'dify_workflow' -or $prev.job_id -ne $jobId -or $prev.stop_reason) { throw 'Kiểm tra lại phiên Dify.' }
+$request = @{ job_id = $jobId; retries = 1 + $prev.retries }
+foreach ($name in 'verified_text','poem_type','speaker_id','emotion','title','speech_rate','pitch_shift','softness','keep_internal_pauses') {
+    $request[$name] = $prev.$name
+}
+foreach ($p in $out.next_params.PSObject.Properties) { $request[$p.Name] = $p.Value }
 ```
 
 ### Tùy chọn tải lên Drive hoặc mở tunnel
@@ -414,11 +540,11 @@ $out | Select-Object job_id,should_retry,stop_reason,best_round,audio_endpoint
 Lệnh sau **gửi kết quả thật lên Drive** cho một phiên Dify. Chỉ chạy sau khi đã kiểm tra WAV và lời. Nếu thiếu OAuth, phản hồi có `skipped = true`.
 
 ```powershell
-if ($out.status -ne 'DONE' -or $out.should_retry) { throw 'Phiên chưa hoàn tất.' }
+if ($out.status -ne 'DONE' -or $out.should_retry -ne $false -or !$out.job_id) { throw 'Phiên chưa hoàn tất.' }
 Invoke-PoetryPost 'upload-drive' @{ job_id = $out.job_id }
 ```
 
-`& $py -X utf8 start_tunnel.py` mở cổng 8000 ra Internet qua Cloudflare. Chỉ dùng khi chủ động kết nối Dify Cloud. Trước đó phải đặt khóa trên máy chủ, cấu hình tiêu đề ở Dify và thử một yêu cầu thiếu khóa tới `/api/verify-rules` để xác nhận máy chủ trả 401. Không dùng tunnel cho dữ liệu riêng khi chưa có kiểm soát truy cập phù hợp. Dừng bằng Ctrl+C ở cửa sổ chạy tunnel.
+Chỉ chạy `& $py -X utf8 start_tunnel.py` khi muốn đưa cổng 8000 ra Internet qua Cloudflare. Đặt `DIFY_API_KEY` trước khi khởi động API, kiểm tra yêu cầu thiếu khóa tới `/api/verify-rules` trả 401 và thử bước 3 có khóa thành công. Trên Dify, đặt `API_BASE_URL` bằng URL HTTPS hiện hành, dùng biến bí mật cho `X-API-Key` ở mọi nút HTTP cần xác thực, kể cả tải WAV. Dừng tunnel bằng Ctrl+C.
 
 <a id="bao-cao"></a>
 ## 6. Thống kê và báo cáo
@@ -429,10 +555,19 @@ Invoke-PoetryPost 'upload-drive' @{ job_id = $out.job_id }
 & $py -X utf8 -c "from report_metrics import metric_table; print(*metric_table(),sep='\n')"
 ```
 
-`benchmark_audio.py` quét các WAV ở `outputs/` và dữ liệu tham chiếu rồi **ghi lại** CSV và hình trong `experiments/`. Thêm `--report-dir outputs/kiem_tra` để lưu riêng. Bộ đo tự ghép cặp theo JSON và cache VieNeu, tách các cấu hình và ghi lý do loại mẫu trong CSV chi tiết. Xem [quy tắc chọn mẫu](../experiments/README.md).
+Quét WAV trực tiếp trong `outputs/` và dữ liệu tham chiếu. Ghi báo cáo thử vào thư mục riêng để giữ nguyên các kết quả đã công bố.
 
 ```powershell
-& $py -X utf8 benchmark_audio.py
+& $py -X utf8 benchmark_audio.py --report-dir outputs/kiem_tra/toan_bo
+```
+
+Chỉ bỏ `--report-dir` ở lệnh trên khi muốn cập nhật CSV và hình trong `experiments/`. Xem `category`, `loop_version`, `included` và `exclusion` trong `quantitative_audio_analysis.csv` để biết cách phân nhóm và lý do loại mẫu.
+
+**Đo một cặp chỉ định.** Nhập JSON của demo **mới** do `--replay` tạo trong `outputs/`. Benchmark tìm bản gốc từ `replay_of`. Kết quả gồm `paired_scores.csv` và `figures/fig5_paired_comparison.png`. Xem [cách tạo cặp](../HUONG_DAN_NHIP_THO.md#so-sanh) và [quy tắc chọn mẫu](../experiments/README.md).
+
+```powershell
+$replay = Read-Host 'Đường dẫn JSON của bản replay'
+& $py -X utf8 benchmark_audio.py --compare $replay --report-dir outputs/kiem_tra/cap
 ```
 
 Các mẫu báo cáo v3 và v4 phục vụ đối chiếu lịch sử, có phần diễn giải viết sẵn và dùng phông Times New Roman trên Windows. Chúng tạo DOCX và PDF trong thư mục dự án. Đặc tả kiến trúc đang chạy là [tài liệu này](DAC_TA_HE_THONG.md). Hãy đối chiếu số liệu và mô tả trong mẫu cũ trước khi trích dẫn.
@@ -448,14 +583,22 @@ Nếu muốn thêm một bản sao v4 vào `outputs/reports`, dùng lệnh sau t
 & $py -X utf8 generate_v4_docs.py --copy-to outputs/reports
 ```
 
+<a id="go-loi"></a>
 ## 7. Chẩn đoán nhanh
 
 | Triệu chứng | Kiểm tra |
 |---|---|
-| Không tìm thấy Python hoặc hồ sơ | Chạy `Get-Location` tại thư mục chứa `main.py`, khai báo lại `$py` và `$tts`, thử `Test-Path $tts` |
+| PowerShell hiện `>>` mà chưa chạy | Nhấn Ctrl+C nếu đang chờ nhập tiếp. Dán đủ khối, kiểm tra dấu đóng ngoặc và nháy |
+| Không tìm thấy Python hoặc hồ sơ | Chạy `Get-Location` ở thư mục có `main.py`, khai báo lại `$py` và `$tts`, thử `Test-Path $tts` |
+| A1 báo thiếu tệp `'A'` | `$img` có thể đang rỗng. Dùng [lệnh ghi rõ đường dẫn ảnh](#tu-anh) |
+| `Error opening 'wav'` hoặc lỗi `output/...` | Dùng tên tệp thật trong `outputs/`, có chữ `s` và đuôi `.wav` |
 | A5 báo thiếu giọng | Kiểm tra tệp `data/ref/ref_A.wav` hoặc `ref_B.wav` của đúng người đọc |
 | Demo không tải được mô hình | Demo bắt buộc ngoại tuyến. Chạy A5 độc lập khi có mạng trước, dùng đúng `venv_tts` |
 | `no_pauses` hoặc `missing_measurement` | Xem cụm đã chia, `pause_events` và số đo còn thiếu. Tăng số lượt không tạo lại số đo bị thiếu |
 | `max_retries` hoặc `at_bounds` | Xem mục tiêu, `command_ms`, `measured_ms` và vị trí sai lệch lớn nhất của từng vòng |
 | `FAILED` | Xem `errors` trong JSON. Nếu lỗi ở A7, kiểm tra bản WAV cục bộ trước khi chạy lại |
-| Dify trả 401, 404 hoặc 409 | Kiểm tra khóa, mã phiên trên đúng tiến trình hoặc lượt trước còn chạy |
+| `Other` hoặc `Cần JSON của demo --replay` | Kiểm tra tên gốc của WAV và JSON trùng `job_id`. Với `--compare`, kiểm tra cả tệp của `replay_of` và cache của hai phiên |
+| Dify trả 401 | Kiểm tra `X-API-Key` và khởi động lại máy chủ sau khi đổi khóa |
+| Dify trả 404 khi tra trạng thái | Kiểm tra `job_id`, đúng tiến trình và đúng máy chủ. Sau khi khởi động lại, mã có thể đã mất khỏi bộ nhớ dù JSON còn trên đĩa |
+| Dify trả 422 ở `verify-rules` | Kiểm tra `raw_text` là chuỗi UTF-8. Dùng nguyên khối ở bước 3, gồm `.ToString()` |
+| Dify trả 409 | Mã đã có lượt chạy nền. [Tra trạng thái](#trang-thai) trước khi gửi tiếp |
