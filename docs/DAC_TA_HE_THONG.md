@@ -2,9 +2,13 @@
 
 [Trang chính](../README.md) · [Sơ đồ gốc SVG](so-do-he-thong.svg) · [Lệnh cho từng module](LENH_CHAY.md) · [Mã đồ thị](../workflow.py)
 
-**Đầu vào** là ảnh bài thơ hoặc văn bản UTF-8, giọng tham chiếu và tùy chọn trình diễn. **Đầu ra** gồm lời đã duyệt, bản ngâm WAV 48 kHz, lịch sử đo từng vòng và liên kết Drive nếu có. Đơn vị xử lý là một bài thơ trong một `Job`.
+Hệ thống nhận ảnh bài thơ hoặc văn bản UTF-8, giọng tham chiếu và tùy chọn trình diễn. Mỗi bài có một [`Job`](../schemas.py) lưu văn bản, cấu hình và lịch sử đo. Kết quả gồm bản ngâm WAV 48 kHz, lời đã duyệt, JSON của phiên và liên kết Google Drive nếu được bật.
 
-![Luồng A1–A7, kho tham chiếu ngoại tuyến và vòng hiệu chỉnh](so-do-he-thong.svg)
+**Vòng A4–A5–A6 ưu tiên nhịp nghỉ.** Khi mọi điểm nghỉ đã đạt dung sai, hệ thống có thể thử tăng độ lên xuống của giọng. Mỗi lượt dùng lại các cụm giọng gốc. Bản được chọn có thể khác cả lượt cuối lẫn lượt có điểm phong cách cao nhất.
+
+![Kiến trúc bảy tác nhân. A3 chuẩn bị mốc cho A4 và A6. Sau mỗi lần đo, hệ thống quyết định sửa nhịp, thử ngữ điệu hoặc chọn bản trước khi lưu và tải lên Drive.](so-do-he-thong.svg)
+
+[Điều kiện lặp](#vong-phan-hoi) · [Xử lý giọng](#xu-ly-giong) · [Chọn bản](#chon-ban) · [Dify](#dify) · [Kiểm chứng](#kiem-chung)
 
 ## 1. Bốn cách đi vào hệ thống
 
@@ -24,9 +28,9 @@ A3 chạy trước khi phục vụ bài thơ. CLI có tám nút LangGraph vì A4
 | [A1 · Thị giác](../agents/a1_vision.py) | `image_path` | Chuyển xám, chỉnh nghiêng, khử nhiễu, tăng tương phản và cắt ảnh. Gemini đọc ảnh thành `title`, `raw_text`, `uncertain_words`. `ocr_confidence` được ước lượng từ tỷ lệ chữ chưa chắc chắn |
 | [A2 · Kiểm tra](../agents/a2_verifier.py) | `raw_text` | Bỏ số thứ tự, tách khổ, đếm tiếng, nhận diện `luc_bat`, `that_ngon` hoặc `tu_do`. Ghi `poem_type`, `flags`, `verified_text`. Gọi LLM khi có `[?]` và được bật |
 | [A3 · Đặc trưng](../agents/a3_style.py) | `data/style_refs/*.mp3` | Đo khoảng nghỉ, F0, năng lượng và tỷ lệ có tiếng vào [style_features.json](../profiles/style_features.json). [Phân cụm](../agents/a3_speakers.py) và [lập hồ sơ](../agents/a3_profile.py) tạo thêm dữ liệu A/B |
-| [A4 · Lập kế hoạch](../agents/a4_planner.py) | Văn bản đã duyệt, thống kê A3, thông số người dùng hoặc kết quả A6 | Khởi tạo `emotion`, `speech_rate`, `pitch_shift`, `pause_targets` và `plan_params`. Khi sửa, cập nhật lệnh nhóm và `pause_offsets_ms` |
-| [A5 · Tổng hợp](../agents/a5_run.py) | Lời, thể thơ, kế hoạch, giọng A/B hoặc `custom_ref_audio` | [Chia cụm](../agents/prosody.py), gọi [VieNeu](../agents/a5_synth.py) trong `venv_tts`, đổi cao độ và tốc độ từng cụm, cắt và làm mềm mép, chèn nghỉ. Ghi WAV cùng `pause_events` |
-| [A6 · Đánh giá](../agents/a6_eval.py) | WAV từng vòng, mốc cụm, mục tiêu, thống kê A3 | Đo từng khoảng thành `rhythm_detail`. Tính riêng `style_score` và `eval_detail` trên toàn WAV. Tăng `eval_rounds` |
+| [A4 · Lập kế hoạch](../agents/a4_planner.py) | Lời đã duyệt, thể thơ, mốc A3, lựa chọn người dùng hoặc kết quả A6 | Tạo `phrase_plan`, `pause_targets`, `plan_params`, cảm xúc, tốc độ và tông. Mỗi lần sửa, cập nhật lệnh nghỉ và `pause_offsets_ms` hoặc tăng `pitch_gain` quanh `pitch_center_hz`. |
+| [A5 · Tổng hợp](../agents/a5_run.py) | Kế hoạch, WAV tham chiếu A/B hoặc `custom_ref_audio`, bộ cụm của phiên | Gọi [VieNeu-TTS](../agents/a5_synth.py) trong `venv_tts` khi cần. Xử lý ngữ điệu, khoảng ngắt trong cụm và độ mềm rồi ghép WAV. Ghi `pause_events`, `internal_pause_edits` và `softness_edits`. |
+| [A6 · Đánh giá](../agents/a6_eval.py) | WAV từng vòng, biên cụm, mục tiêu và kho đặc trưng | Đo nhịp vào `rhythm_detail`, ghi `internal_gaps`, chấm `style_score` và `eval_detail` toàn bài. Sau khi A6 thành công, [`record_round`](../agents/feedback.py) lưu một bản chụp độc lập vào `round_history`. |
 | [A7 · Xuất kết quả](../agents/a7_drive.py) | Bản chọn và lời đã duyệt | Nút `a7_drive` trong đồ thị gọi [publish_best](../agents/feedback.py) để lưu cục bộ trước. Nếu bật Drive và có OAuth, A7 tải TXT/WAV lên `Poetry_Pipeline/Outputs/<ngày>/<tên bài>` rồi ghi `drive_links` |
 
 ### Quy tắc cần lưu ý
@@ -34,54 +38,70 @@ A3 chạy trước khi phục vụ bài thơ. CLI có tám nút LangGraph vì A4
 - A2 có nhánh chấp nhận gần đúng khi ít nhất 75% số dòng khớp số tiếng. A2 giữ nguyên OCR nếu bản sửa đổi số dòng, vị trí dòng trống hoặc dòng vốn không có `[?]`. Luật hiện tại chưa kiểm tra đầy đủ vần và bằng trắc. Muốn đo CER cần văn bản chuẩn.
 - Sau khi người dùng sửa, hệ thống đếm lại tiếng và cập nhật cờ cảnh báo. Web xóa phân tích cảm xúc cũ nếu văn bản thay đổi. A4 dùng mức dự phòng 0,96× và −0,5 bán âm nếu gọi Gemini phân tích cảm xúc gặp lỗi.
 - A3 phân cụm MFCC và F0 bằng K-Means với hai cụm. Nhãn A/B cần đối chiếu bằng tai. Hai hồ sơ riêng chưa điều khiển vòng lặp. A4 và A6 cùng đọc `reference_stats()` từ kho đặc trưng chung. Giọng A/B được chọn qua tệp WAV ở A5.
-- A5 lưu cụm giọng đã xử lý theo phiên. Khóa bộ nhớ đệm phụ thuộc nội dung cụm, tốc độ, cao độ, tần số lấy mẫu và dữ liệu giọng mẫu. Chỉ sửa khoảng nghỉ thì A5 ghép lại từ các cụm cũ. A4 không thay tốc độ, cao độ hay lời trong các lượt sửa nhịp.
+- Trong đồ thị cục bộ, nút xuất gọi `publish_best` trước khi xét tải Drive. Với Dify, máy chủ chọn và lưu bản tốt nhất tính đến **mỗi lần trả kết quả**. Yêu cầu tải Drive được gửi riêng.
 
+<a id="vong-phan-hoi"></a>
 ## 3. Vòng điều khiển A4–A5–A6
+
+[`initial_plan`](../agents/a4_planner.py) chạy trước lượt đầu. Nó đặt `pitch_gain = 1`, chưa chọn tâm F0 và chưa có phần bù riêng. Ở mỗi lượt, A5 tạo một WAV, A6 đo WAV đó và bộ điều phối ghi kết quả. **F0** là tần số cơ bản của giọng. Hệ thống chỉ thử mở rộng biến thiên F0 sau khi có bản đạt nhịp.
 
 ```mermaid
 flowchart TD
-    I["A4 khởi tạo mục tiêu và lệnh nhóm"] --> S["A5 ghép WAV và ghi mốc cụm"]
-    S --> E["A6 đo từng khoảng và chấm phong cách"]
-    S -->|Lỗi| F["FAILED · ghi errors"]
+    I["A4 khởi tạo kế hoạch và mục tiêu nghỉ"] --> S["A5 xử lý cụm gốc, ghép WAV và lưu biên"]
+    S --> E["A6 đo nhịp, F0, khoảng ngắt trong cụm và điểm phong cách"]
+    S -->|Lỗi| F["FAILED, dừng trước khi chọn bản"]
     E -->|Lỗi| F
-    E --> H["Ghi bản chụp vào round_history"]
-    H --> P{"Có điểm nghỉ?"}
-    P -->|Không| N["no_pauses"]
-    P -->|Có| M{"Đo đủ?"}
-    M -->|Không| U["missing_measurement"]
-    M -->|Có| C{"Mọi sai số trong ±30 ms?"}
-    C -->|Có| V["converged"]
-    C -->|Không| L{"Còn lượt sửa?"}
+    E --> H["Ghi lượt vừa đo vào round_history"]
+    H --> P{"Có ranh giới và đo đủ?"}
+    P -->|Không| N["no_pauses hoặc missing_measurement"]
+    P -->|Có| C{"Mọi điểm nghỉ đạt ±30 ms?"}
+    C -->|Chưa| L{"Còn lượt sửa?"}
     L -->|Không| X["max_retries"]
-    L -->|Có| B{"Lệnh hoặc phần bù còn thay đổi?"}
+    L -->|Có| B{"Lệnh hoặc phần bù thay đổi?"}
     B -->|Không| Y["at_bounds"]
-    B -->|Có| R["Tăng retries · A4 cập nhật lệnh và phần bù"]
+    B -->|Có| R["A4 bù sai số theo nhóm và vị trí"]
+    C -->|Đạt| G{"Còn lượt và có thể tăng pitch_gain?"}
+    G -->|Có| T["A4 tăng biến thiên F0, giữ các lệnh nghỉ"]
+    G -->|Không| V["converged"]
     R --> S
-    V --> O["Chọn vòng và xuất WAV, TXT, JSON"]
+    T --> S
+    N --> O["Chọn bản từ lịch sử và lưu WAV, TXT, JSON"]
     X --> O
     Y --> O
-    N --> O
-    U --> O
-    O --> G["A7 tải Drive nếu bật và đủ cấu hình"]
+    V --> O
+    O --> D["A7 tải lên Drive nếu bật và đã xác thực"]
 ```
+
+`MAX_STYLE_RETRIES` mặc định bằng **3**. Vòng đầu có `retries = 0`. Sửa nhịp và thử ngữ điệu **dùng chung** số lượt sửa, nên tối đa có bốn lần đo với cấu hình mặc định. Sau mỗi lần thử F0, A6 kiểm tra lại nhịp. Nếu nhịp lệch, A4 có thể quay về sửa nhịp khi còn lượt.
+
+| Kết quả của `stop_reason` | Ý nghĩa sau lượt đo |
+|---|---|
+| `no_pauses` | Bài không có ranh giới giữa các cụm để đánh giá nhịp. |
+| `missing_measurement` | Thiếu một nhóm nghỉ dự kiến hoặc thiếu phép đo ở một vị trí. |
+| `converged` | Đạt nhịp và đã hết lượt hoặc không thể tăng hệ số F0 thêm theo điều kiện bên dưới. |
+| `max_retries` | Chưa đạt nhịp và đã hết lượt sửa. |
+| `at_bounds` | Chưa đạt nhịp, còn lượt nhưng cả lệnh nhóm và phần bù đều không đổi sau khi tính lại. |
+| `None` (JSON `null`) | Cần chạy tiếp. Có thể đã đạt nhịp nhưng vẫn còn một lượt thử ngữ điệu hợp lệ. |
+
+Hai trường hợp thiếu dữ liệu đầu tiên đều có `converged = False`. Một lượt A5 hoặc A6 gặp lỗi sẽ đi theo nhánh thất bại riêng. [`route_after_evaluation`](../workflow.py) quyết định đường đi của LangGraph. Với [Dify](#dify), phía gọi điều phối các lượt dựa trên `should_retry`.
 
 ### Mục tiêu và giới hạn lệnh
 
 | Ranh giới | Trường | Mục tiêu hiện tại (ms) | Lệnh cho phép (ms) | Cách xác định |
 |---|---|---:|---:|---|
-| Giữa vế | `pause_clause_ms` | 80 | 20–300 | Ưu tiên dấu phẩy, chấm phẩy, hai chấm |
-| Nửa dòng | `pause_half_ms` | 200 | 60–400 | Khi thiếu dấu ngắt, lục bát 3–3 hoặc 4–4, thất ngôn 4–3 |
+| Giữa vế | `pause_clause_ms` | 80 | 20–300 | Dấu phẩy, chấm phẩy, hai chấm hoặc dấu `/` đứng riêng giữa hai khoảng trắng |
+| Nửa dòng | `pause_half_ms` | 200 | 60–400 | Ưu tiên lục bát 3–3 hoặc 4–4, thất ngôn 4–3 nếu phù hợp cụm nghĩa |
 | Hết dòng | `pause_line_ms` | 360 | 150–700 | Dòng thường trước dòng kế tiếp |
 | Hết cặp | `pause_couplet_ms` | 1.200 | 500–2.200 | Dòng chẵn trong khổ lục bát còn dòng tiếp |
 | Hết khổ | `pause_stanza_ms` | 2.235 | 800–3.500 | Dòng cuối trước một khổ khác |
 
-Thơ tự do chỉ ngắt theo dấu và xuống dòng. Nghỉ khổ ưu tiên hơn nghỉ cặp. Cụm cuối bài không có khoảng nghỉ nối tiếp. Vòng lặp chỉ đánh giá những loại thực sự có mặt.
+[Bộ chia cụm](../agents/prosody.py) thử các vị trí cắt theo thứ tự ưu tiên để tránh tách tên riêng, từ ghép, số từ và một số cụm từ liền nghĩa. Có thể đặt nhịp thủ công bằng ` / ` trong lời đã duyệt. Thơ tự do chỉ ngắt theo dấu và xuống dòng. Nghỉ khổ ưu tiên hơn nghỉ cặp. Cụm cuối bài không có khoảng nghỉ nối tiếp. Vòng lặp chỉ đánh giá những loại thực sự có mặt.
 
 Hai mốc dòng và khổ là trung vị các giá trị trung bình nghỉ ngắn và dài theo từng bản tham chiếu. `reference_stats()` loại tên tệp bắt đầu bằng 11–14 và chỉ tính thống kê nghỉ với bản có ít nhất năm nghỉ ngắn. Ba mốc khác là tham số thiết kế. Thay kho tham chiếu có thể thay hai mốc này. Kho chưa có nhãn thủ công cho từng ranh giới.
 
 ### Từ lệnh chèn đến số đo thực
 
-1. A5 ghi bốn chỉ số mẫu `left ≤ start ≤ end ≤ right`. Đoạn `[left, start)` là cụm trước, `[start, end)` là khoảng chèn và `[end, right)` là cụm sau. Hai cụm phải có độ dài dương.
+1. A5 ghi bốn chỉ số mẫu `left < start ≤ end < right`. Đoạn `[left, start)` là cụm trước, `[start, end)` là khoảng chèn và `[end, right)` là cụm sau. Hai cụm phải có độ dài dương.
 2. A6 đọc WAV đã ghi, chia từng cụm thành khung RMS 5 ms. Ngưỡng hoạt động là −36 dB so với đỉnh RMS của chính cụm đó. `measured_ms` tính từ cuối khung có tiếng cuối cùng bên trái đến đầu khung có tiếng đầu tiên bên phải. Mép im của giọng có thể làm số đo lớn hơn `command_ms`.
 3. Với nhóm `k`, đặt `e_i = measured_ms[i] − target[k]`, `delta[k] = mean(e_i)`. Nếu thiếu một số đo, nhóm không có `delta` hợp lệ. Hệ thống đòi hỏi cả trị tuyệt đối của sai số trung bình và `max_abs_error` từng nhóm đều ≤ 30 ms. Hai sai số trái dấu không thể che nhau.
 4. Nếu `|delta[k]| > 30`, lệnh nhóm mới là `clamp(lệnh nhóm cũ − 0,8 × delta[k])`. Với vị trí vượt ngưỡng hoặc thuộc nhóm vượt ngưỡng, lệnh vị trí mới là `clamp(command_ms[i] − 0,8 × e_i)`. Các lệnh khác giữ nguyên. Hàm `clamp` giới hạn theo bảng trên.
@@ -89,24 +109,45 @@ Hai mốc dòng và khổ là trung vị các giá trị trung bình nghỉ ng�
 
 **Ví dụ.** Một nghỉ dòng có mục tiêu và lệnh ban đầu cùng bằng 360 ms. A6 đo 410 ms. Sai số +50 ms dẫn đến lệnh mới 320 ms. Nếu phần im ở mép giọng vẫn là 50 ms thì A6 sẽ đo khoảng 370 ms, còn lệch 10 ms. Với mép giọng ổn định và lệnh chưa chạm giới hạn, sai số dự kiến còn khoảng 20% sau một lượt. Đây là ước lượng có điều kiện. Sai số khung đo, phụ âm yếu và giới hạn lệnh có thể làm vòng lặp dừng trước khi đạt đích.
 
-### Dừng và chọn bản thu
+<a id="xu-ly-giong"></a>
+### A5 xử lý giọng theo thứ tự nào?
 
-`MAX_STYLE_RETRIES` mặc định bằng 3. Vòng đầu có `retries = 0`, nên tối đa bốn bản. `stop_reason` nêu lý do dừng theo thứ tự trong sơ đồ. `at_bounds` nghĩa là cả lệnh nhóm lẫn phần bù đều không đổi sau khi tính lại. `no_pauses` và `missing_measurement` không được tính là hội tụ.
+[`_voices`](../agents/a5_run.py) tìm bộ cụm NPZ trong thư mục phiên. Khóa phụ thuộc lời từng cụm, tốc độ, độ dịch tông, tần số lấy mẫu và nội dung giọng tham chiếu. Khi chưa có bộ cụm, VieNeu-TTS sinh giọng, A5 áp dụng `pitch_shift`, `speech_rate` và cắt mép trước khi lưu. Lượt sau bắt đầu từ **cụm gốc đã lưu**, tránh cộng dồn hiệu ứng của WAV trước.
 
-[record_round](../agents/feedback.py) giữ bản chụp độc lập của từng lần đo. `publish_best` xếp hạng theo thứ tự ưu tiên sau.
+| Thứ tự | Xử lý và giới hạn | Trường có thể kiểm tra |
+|---|---|---|
+| 1. [Ngữ điệu](../agents/intonation.py) | Khi hệ số lớn hơn 1, dùng PSOLA để mở rộng đường F0 quanh tâm. Giới hạn dịch cục bộ ±2,5 bán âm. Giữ cụm gốc nếu thiếu điểm cao độ hoặc biên tiếng dịch quá 5 ms. | `pitch_gain`, `pitch_center_hz` |
+| 2. [Độ liền mạch](../agents/continuity.py) | Với cụm 2–6 tiếng không có dấu ngắt, chỉ rút phần đủ yên, chừa 45 ms ở hai mép và cắt tối đa 500 ms mỗi lần. `keep_internal_pauses = True` bỏ qua bước rút. A6 vẫn ghi nhận các khoảng trong cụm từ 250 ms trở lên. | `internal_pause_edits`, `internal_gaps` |
+| 3. [Độ mềm](../agents/softness.py) | So sánh F0, âm lượng và năng lượng dải 2.200–5.500 Hz với chính bản đọc. Ưu tiên giảm lực ở tiếng cao và mạnh, giữ các tiếng cao đã nhẹ. Mức `softness` nằm trong 0–1, mặc định 0,65. Bỏ qua nếu bằng 0 hoặc có dưới 25 khung hữu thanh trong bài. | `softness_edits` ghi số thứ tự cụm và mức giảm `level_db`, `presence_db` |
+| 4. [Ghép WAV](../agents/prosody.py) | Cộng lệnh nhóm với phần bù riêng, chèn im lặng giữa các cụm rồi ghi WAV mono 48 kHz. | `audio_path`, `pause_events` |
 
-1. Vòng hội tụ.
-2. Vòng có đủ phép đo.
-3. Sai số tuyệt đối lớn nhất tại một vị trí nhỏ hơn.
-4. Điểm phong cách cao hơn khi các tiêu chí trên bằng nhau. Nếu vẫn hòa, giữ vòng sớm hơn.
+`pitch_shift` dịch tông chung theo bán âm, còn `pitch_gain` điều khiển độ lên xuống quanh tâm. A4 giữ nguyên lời, giọng, tốc độ, tông cơ sở, tùy chọn khoảng lặng trong cụm và độ mềm khi lặp.
 
-`best_round` là bản đã xuất. `best_style_round` có thể là một bản khác. `stop_reason` mô tả lần quyết định dừng, trong khi các số đo ở cấp gốc của `Job` sau khi xuất thuộc về bản chọn. Dùng `round_history[-1]` để đọc lượt vừa chạy.
+### Điều kiện thử ngữ điệu sau khi đạt nhịp
+
+[`next_pitch_gain`](../agents/a4_planner.py) chỉ đề xuất tăng khi A6 đã đo đủ và đạt nhịp, có ít nhất 25 khung hữu thanh, trung vị và độ rộng F0 hợp lệ, độ lệch chuẩn F0 dương và thấp hơn đích **trên 8 Hz**. Bộ điều phối còn phải có lượt sửa.
+
+- Mức tăng là giá trị nhỏ hơn giữa 0,3 và `0,5 × (đích − độ lệch chuẩn) / độ lệch chuẩn`. Hệ số tối đa là **1,6**. Khi tăng lần đầu, A4 lấy trung vị F0 của lượt đạt nhịp làm tâm và giữ tâm đó cho các lần tăng tiếp theo.
+- Nếu hệ số đề xuất không tăng nữa hoặc hết lượt, nhánh đã đạt nhịp trả `converged`. Trạng thái này xác nhận nhịp, ngay cả khi độ biến thiên F0 vẫn cách xa đích.
+- Ví dụ với bốn lượt, hệ thống có thể sửa nhịp ở vòng 2, sau đó thử hệ số 1,3 và 1,6 ở vòng 3 và 4. Nếu đã dùng hết ba lần sửa để đạt nhịp thì không còn lần thử F0.
+
+<a id="chon-ban"></a>
+### Chọn bản thu từ toàn bộ lịch sử
+
+[`_select_round` và `publish_best`](../agents/feedback.py) tách quyết định **khi nào dừng** khỏi quyết định **xuất WAV nào**.
+
+1. Tìm bản nền tốt nhất trong các lượt `pitch_gain = 1`. Xếp lần lượt theo đạt nhịp, đủ số đo, sai số tuyệt đối lớn nhất nhỏ hơn, rồi điểm phong cách cao hơn. Nếu không có bản nền đạt nhịp, dùng chính thứ tự này trên mọi lượt.
+2. Để đánh dấu `pitch_improved`, so bản thử với **lượt đầu tiên đạt nhịp ở hệ số 1**. Cần giữ ít nhất 90% số khung hữu thanh, trung vị F0 lệch tối đa ±1,5 bán âm, độ rộng P90–P10 tăng ít nhất 0,2 bán âm và sai số độ lệch chuẩn F0 giảm ít nhất 0,5 Hz.
+3. Khi bản nền đã đạt nhịp, chỉ xét bản thử cũng đạt nhịp, có `pitch_improved = True`, không tăng số khoảng ngắt dài trong cụm, có cùng tập thành phần đo được và `style_score` không giảm so với bản nền.
+4. Trong các bản thử hợp lệ, ưu tiên điểm phong cách cao hơn, tiếp đến điểm thành phần F0 cao hơn rồi hệ số nhỏ hơn. Nếu không bản thử nào đạt yêu cầu, giữ bản nền.
+
+`best_round` là vòng đã xuất, còn `best_style_round` là vòng có điểm phong cách cao nhất. `stop_reason` mô tả lần quyết định dừng. Các số đo ở cấp gốc của `Job` sau khi xuất thuộc về bản được chọn. Dùng `round_history[-1]` để đọc lượt vừa chạy.
 
 ### Điểm phong cách toàn bài
 
 A6 còn chạy phép đo độc lập tại 22.050 Hz với ngưỡng RMS −12 dB so với trung vị. Khoảng nghỉ từ 150 đến dưới 900 ms thuộc nhóm ngắn, từ 900 ms thuộc nhóm dài. pYIN đo F0 trong khoảng 70–400 Hz.
 
-Điểm thành phần là `1 / (1 + |giá trị − trung vị tham chiếu| / thang đo)`. Thang đo là độ lệch chuẩn quần thể của kho tham chiếu với mức sàn tương ứng 40 ms, 400 ms và 8 Hz. `style_score` lấy trung bình điểm nghỉ ngắn, nghỉ dài và độ lệch chuẩn F0. Thiếu nghỉ ngắn nhận 0 điểm cho thành phần đó. Thiếu nghỉ dài hoặc F0 thì bỏ qua thành phần tương ứng. Năng lượng và tỷ lệ có tiếng chỉ để quan sát.
+Điểm thành phần là `1 / (1 + |giá trị − trung vị tham chiếu| / thang đo)`. Thang đo là độ lệch chuẩn quần thể của kho tham chiếu với mức sàn 40 ms cho nghỉ ngắn, 400 ms cho nghỉ dài và 8 Hz cho độ lệch chuẩn F0. `style_score` lấy trung bình ba điểm thành phần này. Thiếu nghỉ ngắn nhận 0 điểm cho thành phần đó. Thiếu nghỉ dài hoặc F0 thì bỏ qua thành phần tương ứng. Năng lượng và tỷ lệ có tiếng chỉ để quan sát.
 
 ## 4. Trạng thái, lưu trữ và lỗi
 
@@ -120,45 +161,67 @@ A6 còn chạy phép đo độc lập tại 22.050 Hz với ngưỡng RMS −12 
 | `outputs/runs/<job_id>/<run_id>/voice_*.npz` | Cụm giọng dùng cho ghép lại và phát lại thí nghiệm |
 | `cache/ocr`, `cache/verify`, `cache/planner` | Bộ nhớ đệm các bước có thể gọi Gemini |
 
-Trạng thái thông thường đi từ `NEW` qua `OCR_DONE`, `VERIFIED`, `PLANNED`, một hoặc nhiều cặp `SYNTHESIZED` → `EVALUATED` rồi `DONE`. Web có thêm `WAITING_HUMAN`. Nếu A1, A2, A4 khởi tạo, A5 hay A6 trả `FAILED`, đồ thị dừng trước bước công bố. Lỗi A7 có thể xảy ra sau khi đã lưu bản cục bộ. Kiểm tra `errors` trước khi thử lại. `DONE` không đảm bảo `converged` hay đã tải lên Drive.
+Trong đồ thị cục bộ, trạng thái đi từ `NEW` qua `OCR_DONE`, `VERIFIED`, `PLANNED`, một hoặc nhiều cặp `SYNTHESIZED` → `EVALUATED` rồi `DONE`. Web có thêm `WAITING_HUMAN`. Nếu A1, A2, A4 khởi tạo, A5 hay A6 trả `FAILED`, đồ thị dừng trước bước công bố. Lỗi A7 có thể xảy ra sau khi đã lưu bản cục bộ. Kiểm tra `errors` trước khi thử lại. `DONE` không đảm bảo `converged` hay đã tải lên Drive.
 
+Các tệp trong `outputs/` là dữ liệu cục bộ, được [`.gitignore`](../.gitignore) loại trừ. A7 chỉ tải lời và WAV khi được yêu cầu. [Công cụ làm mềm WAV đã lưu](../agents/softness.py) đọc JSON cùng tên để giữ đúng biên cụm, ghi một bản riêng vào `outputs/softness/` và giữ bản nguồn.
+
+<a id="dify"></a>
 ## 5. Giao thức Dify
+
+Dify điều phối các lượt qua [FastAPI](../dify_api.py). Khi máy chủ đặt `DIFY_API_KEY`, mọi đường dẫn ngoài `/health` đều cần tiêu đề `X-API-Key`. Dùng biến bí mật của Dify để truyền giá trị. Các HTTP node phải dùng cùng máy chủ và thư mục phiên trong suốt bài.
 
 ```mermaid
 sequenceDiagram
     participant D as Dify
     participant P as FastAPI
-    participant V as VieNeu và bộ nhớ đệm
+    participant W as Tác vụ A4–A5–A6
     D->>P: POST /api/preprocess hoặc /api/preprocess-url
     P-->>D: PNG đã xử lý
-    D->>D: OCR và duyệt văn bản
+    D->>D: Nhận dạng chữ
     D->>P: POST /api/verify-rules
     P-->>D: cleaned_text, poem_type, flags
-    D->>D: Sửa nếu cần và đặt cảm xúc
+    D->>D: Sửa nếu cần, duyệt lời và đặt cảm xúc
     D->>P: POST /api/plan-init
     P-->>D: Mốc nghỉ dòng và khổ
-    loop Lần đầu và khi should_retry là true
-        D->>P: POST /api/synth-eval
-        P->>V: Sinh hoặc lấy lại cụm giọng
-        V-->>P: Cụm giọng để ghép WAV
-        P->>P: A6 đo, A4 đề xuất và chọn vòng
-        P-->>D: job_id, should_retry, next_params, best_round
-        D->>D: Nếu còn lượt, tăng retries và giữ job_id
-    end
-    D->>P: GET /api/audio/{job_id}
-    P-->>D: WAV của best_round
-    opt Người dùng chọn tải Drive
-        D->>P: POST /api/upload-drive
-        P-->>D: drive_links hoặc lý do bỏ qua
+    loop Lượt đầu và các lượt được yêu cầu chỉnh tiếp
+        D->>P: POST /api/synth-eval-start
+        P-->>D: RUNNING và job_id
+        P->>W: Khởi tạo hoặc khôi phục lượt thử trước
+        W->>W: A5 tạo WAV, A6 đo, ghi lịch sử và chọn bản
+        loop Trong khi RUNNING
+            D->>P: GET /api/synth-eval-status/{job_id}
+            P-->>D: RUNNING, DONE hoặc FAILED
+        end
+        alt DONE và should_retry đúng
+            D->>D: Giữ job_id, tăng retries, chuyển next_params
+        else DONE và should_retry sai
+            D->>P: GET /api/audio/{job_id}
+            P-->>D: WAV của best_round
+            opt Người dùng chọn tải Drive
+                D->>P: POST /api/upload-drive
+                P-->>D: drive_links hoặc lý do bỏ qua
+            end
+        else FAILED
+            D->>D: Ghi nhận error và dừng
+        end
     end
 ```
 
-Giữ cùng văn bản, thể thơ, giọng, tốc độ, cao độ và máy chủ. Bắt đầu từ `retries = 0`, tăng đúng một sau mỗi yêu cầu cần sửa và gửi lại năm trường trong `next_params`. Máy chủ khôi phục phần bù theo vị trí từ lượt trước của cùng phiên. Dùng `job_id` mới cho bài mới. Không gửi chồng hai lượt của một bài.
+- **Một yêu cầu tổng hợp xử lý một lượt.** `DONE` là yêu cầu đã xong. Chỉ kết thúc chu trình thành công khi `should_retry = false`. Gọi đồng bộ bằng `POST /api/synth-eval` sẽ trả thẳng kết quả của một lượt. Xem [ví dụ gọi API](LENH_CHAY.md#dify).
+- **Gửi lượt kế tiếp.** Bắt đầu với `retries = 0`. Khi cần sửa, tăng đúng một, gửi lại `job_id` cùng năm trường lệnh từ `next_params`. Giữ nguyên lời đã duyệt, thể thơ, giọng, tốc độ, tông, `keep_internal_pauses` và `softness`. Dùng mã mới khi đổi cấu hình hoặc chuyển bài.
+- **Tiếp tục sau khi quay về bản cũ.** Với phiên khớp điều kiện, máy chủ lấy trạng thái từ `round_history[-1]` để A4 tính phần bù và hệ số mới. Ví dụ nếu vừa thử hệ số 1,3 nhưng bản đang xuất có hệ số 1,0 thì lần thử tiếp theo vẫn xuất phát từ 1,3.
+- **Theo dõi tác vụ nền.** Nếu mã đang chạy, yêu cầu khởi động trùng mã trả HTTP 409. Trạng thái nền nằm trong bộ nhớ tiến trình. Sau khi khởi động lại, truy vấn trạng thái có thể trả HTTP 404 dù JSON và WAV còn trên đĩa.
 
-`last_style_score`, `used_params` và `rhythm_detail` mô tả lượt vừa đo. `style_score` và `audio_endpoint` ứng với bản chọn. `status = DONE` trên API đồng bộ chỉ nói rằng yêu cầu hiện tại đã xong. Với bài dài có thể thay bằng cặp `synth-eval-start` và `synth-eval-status`. Trạng thái nền nằm trong bộ nhớ của tiến trình phục vụ. Xem [ví dụ gọi đồng bộ và bất đồng bộ](LENH_CHAY.md#dify).
+| Dữ liệu phản hồi | Các trường cần đọc |
+|---|---|
+| Vòng vừa thử | `last_style_score`, `last_pitch_gain`, `pitch_hz_std`, `used_params`, `rhythm_detail` |
+| Bản được chọn đến hiện tại | `best_round`, `style_score`, `pitch_gain`, `selected_pitch_hz_std`, `converged`, `audio_endpoint` |
+| Quyết định của lượt vừa thử | `should_retry`, `stop_reason`, `next_params` |
 
 <a id="kiem-chung"></a>
 ## 6. Kiểm chứng trên ba bài mẫu
+
+Bảng dưới ghi lại **thí nghiệm hiệu chỉnh nhịp** trên ba bài mẫu. Phép so sánh chỉ xét vòng đầu và bản chọn trong cùng phiên. Không dùng các số này để suy ra tác động riêng của mở rộng F0, xử lý khoảng ngắt trong cụm hoặc làm mềm giọng.
 
 Thử với `data/ground_truth/tho01.txt` đến `tho03.txt`, giọng A, tốc độ 0,96× và cao độ −0,3 bán âm. Mỗi bài dùng lại cùng cụm giọng qua `--replay`. So sánh vòng đầu với vòng được chọn của **cùng lần phát lại**. Cả ba bài chọn vòng 2.
 
@@ -171,3 +234,5 @@ Thử với `data/ground_truth/tho01.txt` đến `tho03.txt`, giọng A, tốc �
 Trên 58 vị trí, sai số tuyệt đối trung bình giảm từ **46,16 xuống 9,23 ms**. Số vị trí đạt dung sai tăng từ **2 lên 58**. Điểm phong cách toàn bài lại giảm cả ba lần. Hai phép đo dùng ngưỡng âm học và cách nhóm khác nhau. Kết quả cho thấy bộ điều khiển bám các mốc đã đặt tốt hơn trên ba bài này. Chưa đủ dữ liệu để kết luận người nghe đánh giá cao hơn.
 
 Để kiểm chứng tiếp, giữ cố định giọng và lời, xáo trộn thứ tự bản đầu và bản chọn khi nghe, chấm độc lập độ rõ lời, nhịp, độ tự nhiên và biểu cảm. Nên bổ sung giọng B, thơ tự do và bài nhiều khổ. [Lệnh đo lại](LENH_CHAY.md#do-lai) dùng JSON tại máy. Mô hình, giọng và cụm âm thanh cá nhân không nằm trong kho nên một lần tổng hợp mới có thể cho số khác.
+
+Để so sánh hai mức độ mềm, dùng cùng bài, giọng, tốc độ và tông, thay đổi riêng `softness`. Chạy [`demo_rhythm.py --replay`](../demo_rhythm.py) với JSON gốc rồi chuyển JSON của bản phát lại cho [`benchmark_audio.py --compare`](../benchmark_audio.py). Đối chiếu các cặp đã kiểm tra chung bộ cụm, nghe lại ở cùng mức âm lượng và đọc cả nhịp, cao độ lẫn điểm phong cách. [Bộ kiểm thử](../tests/) kiểm tra riêng quy tắc hội tụ, ngữ điệu, độ liền mạch, độ mềm và cách ghép cặp.
